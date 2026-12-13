@@ -1,0 +1,335 @@
+"use client";
+import { useForm, useWatch } from "react-hook-form";
+import { useEffect, useState, useRef } from "react";
+import { Sparkles, User, Users, Heart, UsersRound, MapPin } from "lucide-react";
+import Destination from "@/components/Destination";
+import { canonical, guide } from "@/lib/india";
+import { covers, cities, photo, demo } from "@/lib/demo";
+import { today, preferences, type Pref, interests, rates } from "@/lib/travel";
+import { api } from "@/lib/client";
+import { useRouter } from "next/navigation";
+export default function Planner() {
+  const router = useRouter();
+  const {
+    register,
+    control,
+    reset,
+    setValue,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<Pref>({
+    defaultValues: {
+      destination: "",
+      days: 3,
+      people: 2,
+      group: "Couple",
+      budget: 20000,
+      currency: "INR",
+      interests: ["Nature", "Food"],
+      pace: "Balanced",
+    },
+  });
+  const [ready, setReady] = useState<boolean | null>(null);
+  const [ai, setAI] = useState(false);
+  const [region, setRegion] = useState("");
+  const [error, msg] = useState(""),
+    request = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const status = new AbortController();
+    api(
+      "health",
+      undefined,
+      "GET",
+      AbortSignal.any([status.signal, AbortSignal.timeout(6000)]),
+    )
+      .then((data) => {
+        if (!status.signal.aborted) {
+          setReady(Boolean(data.gemini));
+          setAI(Boolean(data.gemini));
+        }
+      })
+      .catch(() => {
+        if (!status.signal.aborted) setReady(false);
+      });
+    const city = new URLSearchParams(location.search).get("city");
+    if (city && (cities.includes(city) || guide(city)))
+      setValue("destination", city);
+    return () => {
+      status.abort();
+      request.current?.abort();
+    };
+  }, [setValue]);
+  const p = useWatch({ control }) as Pref;
+  async function submit(input: Pref) {
+    if (request.current || ready === null) return;
+    msg("");
+    if (!preferences.safeParse(input).success || input.date < today())
+      return msg(
+        "Check your dates, budget and destination. Select at least one interest.",
+      );
+    input.destination = canonical(input.destination);
+    if (!/\p{L}/u.test(input.destination))
+      return msg(
+        "Choose a locality from the PIN code suggestions or enter a place name.",
+      );
+    if (
+      region &&
+      !input.destination.toLowerCase().includes(region.toLowerCase()) &&
+      !guide(input.destination)
+    ) {
+      const full = input.destination + ", " + region;
+      if (full.length > 120) return msg("Please shorten the destination name.");
+      input.destination = full;
+    }
+    request.current = new AbortController();
+    try {
+      const trip = ai
+        ? await api(
+            "trips/generate",
+            { p: input },
+            "POST",
+            AbortSignal.any([
+              request.current.signal,
+              AbortSignal.timeout(60000),
+            ]),
+          )
+        : demo(input);
+      sessionStorage.setItem("current", JSON.stringify(trip));
+      router.push("/itinerary/");
+    } catch (e) {
+      msg(
+        request.current?.signal.aborted
+          ? "Generation cancelled. Your preferences are still here."
+          : e instanceof Error
+            ? e.message
+            : "Could not generate. Please retry.",
+      );
+    } finally {
+      request.current = null;
+    }
+  }
+  return (
+    <main className="wrap inner">
+      <div className="row mb-6">
+        <h1>Plan your trip</h1>
+        <button
+          className="text"
+          onClick={() => {
+            setRegion("");
+            reset({
+              destination: "Jaipur",
+              days: 3,
+              people: 2,
+              group: "Couple",
+              date: new Date(Date.now() + 864000000).toISOString().slice(0, 10),
+              budget: 12000,
+              currency: "INR",
+              pace: "Balanced",
+              interests: ["Culture", "Food"],
+            });
+            msg("");
+          }}
+        >
+          Try an example
+        </button>
+      </div>
+      <div className="columns">
+        <form
+          className="panel space-y-5"
+          onSubmit={(event) => handleSubmit(submit)(event)}
+        >
+          <Destination
+            state={region}
+            setState={setRegion}
+            value={p.destination}
+            change={(s) => {
+              setValue("destination", s);
+              msg("");
+            }}
+          />
+          <div className="pair">
+            <label>
+              Start date
+              <input required type="date" min={today()} {...register("date")} />
+            </label>
+            <label>
+              Days
+              <select {...register("days", { valueAsNumber: true })}>
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="pair">
+            <label>
+              Total budget
+              <div className="flex gap-1">
+                <select
+                  style={{ width: 94 }}
+                  aria-label="Currency"
+                  {...register("currency")}
+                >
+                  {Object.keys(rates).map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max={100000000}
+                  {...register("budget", { valueAsNumber: true })}
+                />
+              </div>
+            </label>
+            <label>
+              Travelers
+              <input
+                required
+                type="number"
+                min={p.group === "Solo" ? 1 : 2}
+                max={p.group === "Solo" ? 1 : p.group === "Couple" ? 2 : 20}
+                {...register("people", { valueAsNumber: true })}
+              />
+            </label>
+          </div>
+          <fieldset>
+            <legend>Travel type</legend>
+            {(["Solo", "Couple", "Family", "Friends"] as const).map((g, i) => {
+              const Icon = [User, Heart, UsersRound, Users][i];
+              return (
+                <button
+                  key={g}
+                  className="chip"
+                  type="button"
+                  aria-pressed={g === p.group}
+                  onClick={() => {
+                    setValue("group", g);
+                    setValue("people", [1, 2, 4, 3][i]);
+                  }}
+                >
+                  <Icon size={17} />
+                  {g}
+                </button>
+              );
+            })}
+          </fieldset>
+          <fieldset>
+            <legend>Interests</legend>
+            {interests.map((g) => (
+              <button
+                key={g}
+                className="chip"
+                type="button"
+                aria-pressed={p.interests.includes(g)}
+                onClick={() =>
+                  setValue(
+                    "interests",
+                    p.interests.includes(g)
+                      ? p.interests.filter((x) => x !== g)
+                      : [...p.interests, g],
+                  )
+                }
+              >
+                {g}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset>
+            <legend>Travel pace</legend>
+            {(["Relaxed", "Balanced", "Busy"] as const).map((g) => (
+              <button
+                key={g}
+                className="chip"
+                type="button"
+                aria-pressed={p.pace === g}
+                onClick={() => setValue("pace", g)}
+              >
+                {g}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset disabled={isSubmitting}>
+            <legend>Planning mode</legend>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={ai}
+              disabled={!ready}
+              onClick={() => {
+                setAI(true);
+                msg("");
+              }}
+            >
+              <Sparkles size={16} /> Gemini AI
+            </button>
+            <button
+              type="button"
+              className="chip"
+              disabled={ready === null}
+              aria-pressed={!ai && ready !== null}
+              onClick={() => {
+                setAI(false);
+                msg("");
+              }}
+            >
+              Demo
+            </button>
+            <p className="mt-2 text-sm">
+              {ready === null
+                ? "Checking Gemini availability…"
+                : ai
+                  ? "Your trip preferences will be sent to Google Gemini. Review places and costs before travelling."
+                  : ready
+                    ? "Use sample data without sending your preferences to Gemini."
+                    : "Gemini is unavailable. Demo uses sample data and estimated costs."}
+            </p>
+          </fieldset>
+          {error && <p role="alert">{error}</p>}
+          <button
+            className="primary w-full"
+            disabled={isSubmitting || ready === null}
+          >
+            <Sparkles size={19} />
+            {isSubmitting
+              ? "Building your itinerary…"
+              : "Generate My Itinerary"}
+          </button>
+          {isSubmitting && (
+            <button type="button" onClick={() => request.current?.abort()}>
+              Cancel
+            </button>
+          )}
+        </form>
+        <aside>
+          <div className="banner">
+            <img src={photo(p.destination)} alt="" />
+            {p.destination && !covers.includes(p.destination) && (
+              <span className="absolute top-4 left-4 bg-slate-900/70 rounded-lg px-3 py-1 text-sm">
+                Illustrative cover · Udaipur
+              </span>
+            )}
+            <h2>
+              <MapPin className="inline" /> {p.destination || "Explore India"}
+            </h2>
+          </div>
+          <div className="panel mt-5">
+            <h3>{ai ? "AI planning" : "Demo planner"}</h3>
+            <p className="mt-2">
+              {ai
+                ? "Gemini will use your preferences to generate a plan."
+                : !p.destination
+                  ? "Search across all 28 states and 8 union territories. Try Hyderabad, Vizag or a six-digit PIN code."
+                  : guide(canonical(p.destination)) ||
+                      cities.includes(p.destination)
+                    ? "Sample sightseeing stops with flexible local searches for extra days. All costs are estimates."
+                    : "Flexible plan with activity ideas, local map searches and estimated costs. No verified venues."}{" "}
+              Travel to the destination is excluded.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}

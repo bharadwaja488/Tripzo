@@ -1,0 +1,41 @@
+{
+  "name": "tripzo",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.mjs",
+    "build": "node build.mjs",
+    "start": "next start",
+    "test": "vitest run tests/unit.test.ts",
+    "lint": "eslint src",
+    "check": "tsc --noEmit",
+    "e2e": "playwright test tests/travel.spec.ts"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.577.0",
+    "zod": "^4.3.0",
+    "@supabase/supabase-js": "^2.97.0",
+    "react-hook-form": "^7.70.0",
+    "@fontsource-variable/manrope": "^5",
+    "@fontsource-variable/inter": "^5",
+    "motion": "^12",
+    "maplibre-gl": "^5",
+    "@radix-ui/react-dialog": "^1",
+    "tailwindcss": "^4",
+    "@tailwindcss/postcss": "^4"
+  },
+  "devDependencies": {
+    "rolldown": "1.4.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "~5.9.3",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.1",
+    "vitest": "^4",
+    "@playwright/test": "^1.58",
+    "prettier": "^3"
+  }
+}

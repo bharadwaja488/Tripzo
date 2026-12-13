@@ -1,0 +1,622 @@
+{
+  "Port Blair": {
+    "state": 0,
+    "spots": ["Cellular Jail", "Corbyn’s Cove Beach", "Marina Park"]
+  },
+  "Havelock Island": {
+    "state": 0,
+    "spots": ["Radhanagar Beach", "Elephant Beach", "Kalapathar Beach"]
+  },
+  "Visakhapatnam": {
+    "state": 1,
+    "spots": [
+      "Kailasagiri",
+      "INS Kursura Submarine Museum",
+      "RK Beach",
+      "Simhachalam Temple",
+      "Rushikonda Beach",
+      "Tenneti Park",
+      "Dolphin’s Nose",
+      "Yarada Beach",
+      "VUDA Park"
+    ]
+  },
+  "Vijayawada": {
+    "state": 1,
+    "spots": [
+      "Kanaka Durga Temple",
+      "Undavalli Caves",
+      "Prakasam Barrage",
+      "Gandhi Hill",
+      "Bapu Museum",
+      "Bhavani Island"
+    ]
+  },
+  "Tirupati": {
+    "state": 1,
+    "spots": [
+      "Sri Venkateswara Temple Tirumala",
+      "Sri Varahaswami Temple",
+      "Swami Pushkarini",
+      "Kapila Theertham",
+      "Sri Venkateswara Zoological Park",
+      "ISKCON Tirupati"
+    ]
+  },
+  "Araku Valley": {
+    "state": 1,
+    "spots": ["Tribal Museum", "Coffee Museum", "Padmapuram Gardens"]
+  },
+  "Rajahmundry": {
+    "state": 1,
+    "spots": [
+      "ISKCON Rajahmundry",
+      "Damerla Rama Rao Art Gallery",
+      "Pushkar Ghat"
+    ]
+  },
+  "Kurnool": {
+    "state": 1,
+    "spots": [
+      "Konda Reddy Fort",
+      "Oravakallu Rock Garden",
+      "Tungabhadra riverfront"
+    ]
+  },
+  "Srisailam": {
+    "state": 1,
+    "spots": ["Mallikarjuna Temple", "Sakshi Ganapathi Temple", "Pathala Ganga"]
+  },
+  "Guntur": {
+    "state": 1,
+    "spots": ["Uppalapadu Bird Sanctuary", "Kondaveedu Fort", "B.R. Stadium"]
+  },
+  "Nellore": {
+    "state": 1,
+    "spots": [
+      "Ranganathaswamy Temple",
+      "Narasimha Swamy Temple Vedayapalem",
+      "Barashahid Dargah"
+    ]
+  },
+  "Amaravati": {
+    "state": 1,
+    "spots": [
+      "Amaravati Stupa",
+      "Amaravati Archaeological Museum",
+      "Dhyana Buddha Statue"
+    ]
+  },
+  "Gandikota": {
+    "state": 1,
+    "spots": ["Gandikota Fort", "Madhavaraya Temple", "Pennar Gorge"]
+  },
+  "Lepakshi": {
+    "state": 1,
+    "spots": ["Veerabhadra Temple", "Lepakshi Nandi", "Jatayu Theme Park"]
+  },
+  "Tawang": {
+    "state": 2,
+    "spots": ["Tawang Monastery", "Urgyelling Monastery", "Tawang War Memorial"]
+  },
+  "Itanagar": {
+    "state": 2,
+    "spots": ["Ita Fort", "Jawaharlal Nehru State Museum", "Ganga Lake"]
+  },
+  "Guwahati": {
+    "state": 3,
+    "spots": ["Kamakhya Temple", "Assam State Museum", "Brahmaputra Riverfront"]
+  },
+  "Kaziranga": {
+    "state": 3,
+    "spots": ["Kohora Range", "Kaziranga National Orchid Park", "Kohora Market"]
+  },
+  "Patna": {
+    "state": 4,
+    "spots": ["Golghar", "Bihar Museum", "Gandhi Maidan"]
+  },
+  "Bodh Gaya": {
+    "state": 4,
+    "spots": ["Mahabodhi Temple", "Thai Monastery", "Great Buddha Statue"]
+  },
+  "Chandigarh": {
+    "state": 5,
+    "spots": ["Rock Garden", "Government Museum and Art Gallery", "Sukhna Lake"]
+  },
+  "Raipur": {
+    "state": 6,
+    "spots": [
+      "Mahant Ghasidas Museum",
+      "Purkhouti Muktangan",
+      "Marine Drive Raipur"
+    ]
+  },
+  "Diu": {
+    "state": 7,
+    "spots": ["Diu Fort", "St Paul’s Church", "Nagoa Beach"]
+  },
+  "Daman": {
+    "state": 7,
+    "spots": ["Moti Daman Fort", "Bom Jesus Church", "Devka Beach"]
+  },
+  "Silvassa": {
+    "state": 7,
+    "spots": [
+      "Tribal Cultural Museum",
+      "Vanganga Lake Garden",
+      "Daman Ganga Riverfront"
+    ]
+  },
+  "Delhi": {
+    "state": 8,
+    "spots": [
+      "Red Fort",
+      "Jama Masjid",
+      "Chandni Chowk",
+      "Humayun’s Tomb",
+      "Lodhi Garden",
+      "India Gate",
+      "Qutub Minar",
+      "Mehrauli Archaeological Park",
+      "Dilli Haat INA",
+      "National Museum",
+      "Jantar Mantar",
+      "Connaught Place"
+    ]
+  },
+  "Goa": {
+    "state": 9,
+    "spots": []
+  },
+  "Panaji": {
+    "state": 9,
+    "spots": ["Fontainhas", "Goa State Museum", "Miramar Beach"]
+  },
+  "Ahmedabad": {
+    "state": 10,
+    "spots": ["Sabarmati Ashram", "Adalaj Stepwell", "Sabarmati Riverfront"]
+  },
+  "Dwarka": {
+    "state": 10,
+    "spots": ["Dwarkadhish Temple", "Rukmini Devi Temple", "Gomti Ghat"]
+  },
+  "Surat": {
+    "state": 10,
+    "spots": ["Surat Castle", "Dutch Garden", "Dumas Beach"]
+  },
+  "Vadodara": {
+    "state": 10,
+    "spots": ["Laxmi Vilas Palace", "Baroda Museum", "Sayaji Baug"]
+  },
+  "Gurugram": {
+    "state": 11,
+    "spots": [
+      "Sultanpur National Park",
+      "Museum of Folk and Tribal Art",
+      "Cyber Hub"
+    ]
+  },
+  "Kurukshetra": {
+    "state": 11,
+    "spots": ["Jyotisar", "Sri Krishna Museum", "Brahma Sarovar"]
+  },
+  "Manali": {
+    "state": 12,
+    "spots": []
+  },
+  "Shimla": {
+    "state": 12,
+    "spots": ["Jakhu Temple", "The Ridge", "Mall Road"]
+  },
+  "Dharamshala": {
+    "state": 12,
+    "spots": ["Tsuglagkhang Complex", "Tibet Museum", "Bhagsu Waterfall"]
+  },
+  "Kasol": {
+    "state": 12,
+    "spots": ["Parvati River", "Chalal Trail", "Kasol Market"]
+  },
+  "Srinagar": {
+    "state": 13,
+    "spots": ["Shalimar Bagh", "Nishat Bagh", "Dal Lake"]
+  },
+  "Gulmarg": {
+    "state": 13,
+    "spots": ["Gulmarg Gondola", "St Mary’s Church", "Gulmarg Golf Course"]
+  },
+  "Jammu": {
+    "state": 13,
+    "spots": ["Raghunath Temple", "Amar Mahal Museum", "Bahu Fort"]
+  },
+  "Ranchi": {
+    "state": 14,
+    "spots": ["Rock Garden", "Tribal Museum", "Tagore Hill"]
+  },
+  "Bengaluru": {
+    "state": 15,
+    "spots": [
+      "Lalbagh Botanical Garden",
+      "Bangalore Palace",
+      "Church Street",
+      "ISKCON Bangalore",
+      "Visvesvaraya Museum",
+      "Cubbon Park",
+      "Tipu Sultan’s Summer Palace",
+      "KR Market",
+      "Bull Temple"
+    ]
+  },
+  "Mysuru": {
+    "state": 15,
+    "spots": ["Chamundi Hills", "Mysore Palace", "Brindavan Gardens"]
+  },
+  "Hampi": {
+    "state": 15,
+    "spots": ["Virupaksha Temple", "Vijaya Vittala Temple", "Hemakuta Hill"]
+  },
+  "Coorg": {
+    "state": 15,
+    "spots": ["Abbey Falls", "Madikeri Fort", "Raja’s Seat"]
+  },
+  "Gokarna": {
+    "state": 15,
+    "spots": ["Mahabaleshwar Temple", "Kudle Beach", "Om Beach"]
+  },
+  "Mangaluru": {
+    "state": 15,
+    "spots": ["Kadri Manjunath Temple", "St Aloysius Chapel", "Panambur Beach"]
+  },
+  "Udupi": {
+    "state": 15,
+    "spots": [
+      "Sri Krishna Matha",
+      "Hasta Shilpa Heritage Village",
+      "Malpe Beach"
+    ]
+  },
+  "Kochi": {
+    "state": 16,
+    "spots": [
+      "Fort Kochi Beach",
+      "Mattancherry Palace",
+      "Jew Town",
+      "St Francis Church",
+      "Kerala Folklore Museum",
+      "Marine Drive"
+    ]
+  },
+  "Munnar": {
+    "state": 16,
+    "spots": ["Eravikulam National Park", "Tea Museum", "Mattupetty Dam"]
+  },
+  "Alappuzha": {
+    "state": 16,
+    "spots": [
+      "Alleppey Backwaters",
+      "Revi Karunakaran Museum",
+      "Alappuzha Beach"
+    ]
+  },
+  "Thiruvananthapuram": {
+    "state": 16,
+    "spots": ["Padmanabhaswamy Temple", "Napier Museum", "Shangumugham Beach"]
+  },
+  "Wayanad": {
+    "state": 16,
+    "spots": ["Edakkal Caves", "Wayanad Heritage Museum", "Karapuzha Dam"]
+  },
+  "Varkala": {
+    "state": 16,
+    "spots": ["Janardanaswamy Temple", "Papanasam Beach", "Varkala Cliff"]
+  },
+  "Leh": {
+    "state": 17,
+    "spots": ["Leh Palace", "Hall of Fame", "Shanti Stupa"]
+  },
+  "Kavaratti": {
+    "state": 18,
+    "spots": ["Kavaratti Lagoon", "Marine Aquarium", "Kavaratti Beach"]
+  },
+  "Bhopal": {
+    "state": 19,
+    "spots": ["Van Vihar National Park", "Tribal Museum", "Upper Lake"]
+  },
+  "Indore": {
+    "state": 19,
+    "spots": ["Rajwada Palace", "Lal Bagh Palace", "Sarafa Bazaar"]
+  },
+  "Ujjain": {
+    "state": 19,
+    "spots": ["Mahakaleshwar Temple", "Kal Bhairav Temple", "Ram Ghat"]
+  },
+  "Khajuraho": {
+    "state": 19,
+    "spots": [
+      "Kandariya Mahadeva Temple",
+      "Archaeological Museum",
+      "Lakshmana Temple"
+    ]
+  },
+  "Mumbai": {
+    "state": 20,
+    "spots": [
+      "Gateway of India",
+      "CSMVS Museum",
+      "Marine Drive",
+      "Elephanta Caves",
+      "Colaba Causeway",
+      "Kala Ghoda",
+      "Siddhivinayak Temple",
+      "Bandra Fort",
+      "Juhu Beach",
+      "Sanjay Gandhi National Park",
+      "Kanheri Caves",
+      "Aksa Beach"
+    ]
+  },
+  "Pune": {
+    "state": 20,
+    "spots": ["Shaniwar Wada", "Raja Dinkar Kelkar Museum", "FC Road"]
+  },
+  "Lonavala": {
+    "state": 20,
+    "spots": ["Karla Caves", "Bhaja Caves", "Lion’s Point"]
+  },
+  "Shirdi": {
+    "state": 20,
+    "spots": ["Sai Baba Samadhi Mandir", "Dwarkamai", "Chavadi"]
+  },
+  "Nashik": {
+    "state": 20,
+    "spots": ["Kalaram Temple", "Pandavleni Caves", "Ramkund"]
+  },
+  "Mahabaleshwar": {
+    "state": 20,
+    "spots": ["Arthur’s Seat", "Mapro Garden", "Venna Lake"]
+  },
+  "Chhatrapati Sambhajinagar": {
+    "state": 20,
+    "spots": ["Ellora Caves", "Daulatabad Fort", "Bibi Ka Maqbara"]
+  },
+  "Imphal": {
+    "state": 21,
+    "spots": ["Kangla Fort", "Manipur State Museum", "Ima Keithel"]
+  },
+  "Shillong": {
+    "state": 22,
+    "spots": ["Elephant Falls", "Don Bosco Museum", "Ward’s Lake"]
+  },
+  "Cherrapunji": {
+    "state": 22,
+    "spots": ["Nohkalikai Falls", "Mawsmai Cave", "Seven Sisters Falls"]
+  },
+  "Aizawl": {
+    "state": 23,
+    "spots": ["Durtlang Hills", "Mizoram State Museum", "Bara Bazar"]
+  },
+  "Kohima": {
+    "state": 24,
+    "spots": [
+      "Kohima War Cemetery",
+      "Nagaland State Museum",
+      "Kisama Heritage Village"
+    ]
+  },
+  "Bhubaneswar": {
+    "state": 25,
+    "spots": ["Lingaraja Temple", "Odisha State Museum", "Dhauli Shanti Stupa"]
+  },
+  "Puri": {
+    "state": 25,
+    "spots": ["Jagannath Temple", "Gundicha Temple", "Puri Beach"]
+  },
+  "Konark": {
+    "state": 25,
+    "spots": ["Sun Temple", "ASI Museum Konark", "Chandrabhaga Beach"]
+  },
+  "Puducherry": {
+    "state": 26,
+    "spots": ["Sri Aurobindo Ashram", "Puducherry Museum", "Promenade Beach"]
+  },
+  "Amritsar": {
+    "state": 27,
+    "spots": ["Golden Temple", "Partition Museum", "Jallianwala Bagh"]
+  },
+  "Jaipur": {
+    "state": 28,
+    "spots": []
+  },
+  "Udaipur": {
+    "state": 28,
+    "spots": [
+      "City Palace",
+      "Jagdish Temple",
+      "Lake Pichola",
+      "Saheliyon Ki Bari",
+      "Fateh Sagar Lake",
+      "Sajjangarh Monsoon Palace",
+      "Ahar Cenotaphs",
+      "Bharatiya Lok Kala Mandal",
+      "Bagore Ki Haveli"
+    ]
+  },
+  "Jodhpur": {
+    "state": 28,
+    "spots": ["Mehrangarh Fort", "Jaswant Thada", "Sardar Market"]
+  },
+  "Jaisalmer": {
+    "state": 28,
+    "spots": ["Jaisalmer Fort", "Patwon Ki Haveli", "Gadisar Lake"]
+  },
+  "Pushkar": {
+    "state": 28,
+    "spots": ["Brahma Temple", "Pushkar Bazaar", "Pushkar Lake"]
+  },
+  "Ajmer": {
+    "state": 28,
+    "spots": ["Ajmer Sharif Dargah", "Adhai Din Ka Jhonpra", "Ana Sagar Lake"]
+  },
+  "Gangtok": {
+    "state": 29,
+    "spots": ["Enchey Monastery", "Namgyal Institute of Tibetology", "MG Marg"]
+  },
+  "Chennai": {
+    "state": 30,
+    "spots": [
+      "Kapaleeshwarar Temple",
+      "Government Museum Egmore",
+      "Marina Beach",
+      "Fort St George",
+      "San Thome Basilica",
+      "Elliot’s Beach"
+    ]
+  },
+  "Madurai": {
+    "state": 30,
+    "spots": [
+      "Meenakshi Amman Temple",
+      "Thirumalai Nayakkar Palace",
+      "Gandhi Memorial Museum"
+    ]
+  },
+  "Ooty": {
+    "state": 30,
+    "spots": ["Government Botanical Garden", "Rose Garden", "Ooty Lake"]
+  },
+  "Kodaikanal": {
+    "state": 30,
+    "spots": ["Coaker’s Walk", "Bryant Park", "Kodaikanal Lake"]
+  },
+  "Rameswaram": {
+    "state": 30,
+    "spots": [
+      "Ramanathaswamy Temple",
+      "APJ Abdul Kalam Memorial",
+      "Dhanushkodi Beach"
+    ]
+  },
+  "Kanyakumari": {
+    "state": 30,
+    "spots": ["Vivekananda Rock Memorial", "Gandhi Mandapam", "Sunset Point"]
+  },
+  "Coimbatore": {
+    "state": 30,
+    "spots": ["Marudhamalai Temple", "Gass Forest Museum", "Ukkadam Lake"]
+  },
+  "Mahabalipuram": {
+    "state": 30,
+    "spots": ["Shore Temple", "Pancha Rathas", "Arjuna’s Penance"]
+  },
+  "Hyderabad": {
+    "state": 31,
+    "spots": [
+      "Charminar",
+      "Chowmahalla Palace",
+      "Laad Bazaar",
+      "Golconda Fort",
+      "Qutb Shahi Tombs",
+      "Durgam Cheruvu",
+      "Salar Jung Museum",
+      "Birla Mandir",
+      "Hussain Sagar",
+      "Nehru Zoological Park",
+      "Sudha Cars Museum",
+      "Mozamjahi Market",
+      "KBR National Park",
+      "Shilparamam",
+      "Inorbit Mall",
+      "Chilkur Balaji Temple",
+      "Mrugavani National Park",
+      "Osman Sagar",
+      "Telangana State Archaeology Museum",
+      "B.M. Birla Science Museum",
+      "Lumbini Park"
+    ]
+  },
+  "Warangal": {
+    "state": 31,
+    "spots": ["Thousand Pillar Temple", "Warangal Fort", "Bhadrakali Temple"]
+  },
+  "Bhadrachalam": {
+    "state": 31,
+    "spots": ["Sri Sita Ramachandra Swamy Temple", "Parnasala", "Godavari Ghat"]
+  },
+  "Agartala": {
+    "state": 32,
+    "spots": ["Ujjayanta Palace", "Heritage Park", "Jagannath Temple"]
+  },
+  "Varanasi": {
+    "state": 33,
+    "spots": [
+      "Assi Ghat",
+      "Kashi Vishwanath Temple",
+      "Dashashwamedh Ghat",
+      "Dhamek Stupa",
+      "Sarnath Museum",
+      "Ganga Mahal Ghat"
+    ]
+  },
+  "Agra": {
+    "state": 33,
+    "spots": ["Taj Mahal", "Agra Fort", "Mehtab Bagh"]
+  },
+  "Lucknow": {
+    "state": 33,
+    "spots": ["Bara Imambara", "British Residency", "Hazratganj"]
+  },
+  "Ayodhya": {
+    "state": 33,
+    "spots": ["Ram Mandir", "Hanuman Garhi", "Ram Ki Paidi"]
+  },
+  "Mathura": {
+    "state": 33,
+    "spots": [
+      "Krishna Janmabhoomi",
+      "Government Museum Mathura",
+      "Vishram Ghat"
+    ]
+  },
+  "Vrindavan": {
+    "state": 33,
+    "spots": ["Banke Bihari Temple", "ISKCON Vrindavan", "Prem Mandir"]
+  },
+  "Prayagraj": {
+    "state": 33,
+    "spots": ["Triveni Sangam", "Anand Bhavan", "Chandrashekhar Azad Park"]
+  },
+  "Rishikesh": {
+    "state": 34,
+    "spots": ["Beatles Ashram", "Ram Jhula", "Triveni Ghat"]
+  },
+  "Haridwar": {
+    "state": 34,
+    "spots": ["Mansa Devi Temple", "Chandi Devi Temple", "Har Ki Pauri"]
+  },
+  "Mussoorie": {
+    "state": 34,
+    "spots": ["Kempty Falls", "Company Garden", "Mall Road"]
+  },
+  "Nainital": {
+    "state": 34,
+    "spots": ["Naina Devi Temple", "Snow View Point", "Naini Lake"]
+  },
+  "Dehradun": {
+    "state": 34,
+    "spots": ["Robber’s Cave", "Forest Research Institute", "Paltan Bazaar"]
+  },
+  "Kolkata": {
+    "state": 35,
+    "spots": [
+      "Victoria Memorial",
+      "Indian Museum",
+      "Prinsep Ghat",
+      "Dakshineswar Kali Temple",
+      "Belur Math",
+      "Howrah Bridge"
+    ]
+  },
+  "Darjeeling": {
+    "state": 35,
+    "spots": ["Tiger Hill", "Himalayan Mountaineering Institute", "Chowrasta"]
+  }
+}

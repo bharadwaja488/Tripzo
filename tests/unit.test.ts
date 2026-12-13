@@ -1,0 +1,218 @@
+import { test, expect, vi } from "vitest";
+import { preferences, validate, total, tripSchema } from "../src/lib/travel";
+import { cities, demo, economize } from "../src/lib/demo";
+import { generate } from "../src/lib/gemini";
+import { database } from "../src/lib/database";
+import { endpoint } from "../src/lib/server";
+const p = preferences.parse({
+  destination: "Jaipur",
+  date: "2030-01-02",
+  days: 3,
+  budget: 12000,
+  currency: "INR",
+  people: 2,
+  group: "Couple",
+  pace: "Balanced",
+  interests: ["Culture"],
+});
+test("all demo durations and destinations", () => {
+  for (const destination of cities)
+    for (let days = 1; days <= 7; days++)
+      tripSchema.parse(demo({ ...p, destination, days }));
+});
+test("reject invalid inputs", () => {
+  for (const bad of [
+    { destination: "" },
+    { people: 0 },
+    { days: 8 },
+    { budget: -1 },
+    { interests: [] },
+  ])
+    expect(preferences.safeParse({ ...p, ...bad }).success).toBe(false);
+});
+test("budget categories and optimization", () => {
+  const { days } = demo(p).plan;
+  expect(total(days)).toBe(15920);
+  expect(total(days.map(economize))).toBeLessThan(total(days));
+});
+test("invalid AI response", () => {
+  const a = demo(p).plan;
+  expect(() => validate(p, { ...a, currency: "USD" })).toThrow();
+  expect(() => validate(p, { ...a, days: [] })).toThrow();
+});
+test("protected route", async () => {
+  const req = new Request("http://localhost/api/trips");
+  expect((await endpoint(req, () => database(req))).status).toBe(401);
+});
+test("Gemini response, selective regeneration and quota", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "mock");
+  const trip = demo(p),
+    replacement = demo({ ...p, days: 1 }).plan;
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        candidates: [
+          { content: { parts: [{ text: JSON.stringify(replacement) }] } },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const signal = new AbortController().signal;
+    const out = await generate("regenerate-day", { trip, index: 1 }, signal);
+    expect(out.plan.days[1]).toEqual(replacement.days[0]);
+    expect(out.plan.days[2]).toEqual(trip.plan.days[2]);
+    await expect(generate("generate", { p }, signal)).rejects.toMatchObject({
+      status: 429,
+    });
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
+
+test("demo storage survives logout, rejects guest reads and supports changes", async () => {
+  const { saved, logout } = await import("../src/lib/client");
+  const storage: Record<string, unknown> = {
+    preview: "yes",
+    removeItem(key: string) {
+      delete storage[key];
+    },
+  };
+  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("sessionStorage", storage);
+  try {
+    const [first] = await saved("POST", "", demo(p));
+    await logout();
+    await expect(saved()).rejects.toThrow();
+    storage.preview = "yes";
+    expect((await saved())[0].id).toBe(first.id);
+    expect((await saved("PATCH", first.id, "Winter"))[0].plan.title).toBe(
+      "Winter",
+    );
+    expect(await saved("DELETE", first.id)).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+test("API fails closed without provider keys", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "");
+  try {
+    const request = new Request("http://localhost/api/trips/generate");
+    const result = await endpoint(request, () =>
+      generate("generate", { p }, request.signal),
+    );
+    expect(result.status).toBe(503);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+import { guides, canonical, suggestions } from "../src/lib/india";
+import { gunzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
+test("India guides and flexible fallback", () => {
+  expect(new Set(Object.values(guides).map((g) => g.state)).size).toBe(36);
+  for (const destination of [
+    ...Object.keys(guides),
+    "My village, Telangana",
+    "అరకు",
+  ])
+    tripSchema.parse(demo({ ...p, destination, days: 7 }));
+  expect(canonical("vIZag")).toBe("Visakhapatnam");
+  expect(
+    demo({ ...p, destination: "Hyderabad" }).plan.days[0].stops[0].name,
+  ).toBe("Charminar");
+});
+test("PIN and state search using bundled records", () => {
+  const rows = gunzipSync(readFileSync("public/india.bin"))
+    .toString()
+    .trim()
+    .split("\n");
+  expect(rows.length).toBeGreaterThan(160000);
+  expect(suggestions("500001", "Telangana", rows).length).toBeGreaterThan(0);
+  expect(suggestions("500001", "Kerala", rows)).toHaveLength(0);
+  expect(suggestions("tirup", "Andhra Pradesh", rows)[0].name).toBe("Tirupati");
+});
+
+import { health, planning } from "../src/lib/planning";
+const env = { GEMINI_API_KEY: "test-only" };
+function post(action: string, body: unknown) {
+  return planning(
+    new Request("https://example.org/api/trips/" + action, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    action,
+    env,
+  );
+}
+function answer(plan: unknown) {
+  return Response.json({
+    candidates: [{ content: { parts: [{ text: JSON.stringify(plan) }] } }],
+  });
+}
+test("health exposes configuration status only", async () => {
+  expect(await health(env).json()).toEqual({ ok: true, gemini: true });
+  expect(await health({}).json()).toEqual({ ok: true, gemini: false });
+});
+test("gateway generates, deduplicates and optimizes with structured JSON", async () => {
+  const original = demo(p).plan;
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(answer(original))
+    .mockResolvedValueOnce(
+      answer({ ...original, days: original.days.map(economize) }),
+    );
+  vi.stubGlobal("fetch", mock);
+  try {
+    const [a, b] = await Promise.all([
+      post("generate", { p }),
+      post("generate", { p }),
+    ]);
+    expect(mock).toHaveBeenCalledTimes(1);
+    const trip = await a.json();
+    expect(await b.json()).toEqual(trip);
+    expect(trip.demo).toBe(false);
+    const [url, opts] = mock.mock.calls[0];
+    expect(url).toContain("generativelanguage.googleapis.com");
+    expect(url).not.toContain(env.GEMINI_API_KEY);
+    expect(opts.headers["x-goog-api-key"]).toBe(env.GEMINI_API_KEY);
+    const sent = JSON.parse(opts.body);
+    expect(sent.generationConfig.responseJsonSchema.properties.days.type).toBe(
+      "array",
+    );
+    expect(JSON.parse(sent.contents[0].parts[0].text)).toEqual(p);
+    const cheaper = await (await post("optimize-budget", { trip })).json();
+    expect(total(cheaper.plan.days)).toBeLessThan(total(original.days));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+test("bad input and invalid provider output never return sample data", async () => {
+  const mock = vi.fn().mockImplementation(async () => answer({ days: [] }));
+  vi.stubGlobal("fetch", mock);
+  try {
+    expect((await post("generate", { p: { ...p, days: 40 } })).status).toBe(
+      400,
+    );
+    expect(mock).not.toHaveBeenCalled();
+    expect((await post("generate", { p })).status).toBe(502);
+    expect(mock).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+test("timeout keeps previous plan intact", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockRejectedValue(new DOMException("timeout", "TimeoutError")),
+  );
+  try {
+    expect((await post("optimize-budget", { trip: demo(p) })).status).toBe(504);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
