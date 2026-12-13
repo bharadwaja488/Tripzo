@@ -51,6 +51,8 @@ export async function generate(
   const request = async (): Promise<Trip> => {
     const schema = z.toJSONSchema(planSchema);
     delete schema.$schema;
+    // Share one deadline across retries and leave time for the 60-second client timeout.
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(52_000)]);
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -77,7 +79,7 @@ export async function generate(
               responseJsonSchema: schema,
             },
           }),
-          signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
+          signal: deadline,
         },
       );
       if (response.status === 429)
@@ -129,6 +131,7 @@ export async function generate(
           );
         return { p, plan, demo: false, optimized: reduce };
       } catch (e) {
+        deadline.throwIfAborted();
         if (e instanceof Failure) throw e;
       }
     }
