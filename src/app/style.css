@@ -664,7 +664,16 @@ i {
     transition: none !important;
   }
 }
-.finder #place {
+.finder .area-filter {
+  width: 48%;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 29px 6px 8px;
+  text-overflow: ellipsis;
+  font-size: .875rem;
+  color: var(--teal);
+}
+.finder input {
   padding: 11px 40px;
 }
 .suggest {

@@ -2,8 +2,8 @@
 import { useForm, useWatch } from "react-hook-form";
 import { useEffect, useState, useRef } from "react";
 import { Sparkles, User, Users, Heart, UsersRound, MapPin } from "lucide-react";
-import Destination from "@/components/Destination";
-import { canonical, guide } from "@/lib/india";
+import Destination, { useDirectory } from "@/components/Destination";
+import { canonical, guide, resolvePlace } from "@/lib/india";
 import { covers, cities, photo, demo } from "@/lib/demo";
 import { today, preferences, type Pref, interests, rates } from "@/lib/travel";
 import { api } from "@/lib/client";
@@ -19,6 +19,7 @@ export default function Planner() {
     formState: { isSubmitting },
   } = useForm<Pref>({
     defaultValues: {
+      origin: "",
       destination: "",
       days: 3,
       people: 2,
@@ -31,6 +32,8 @@ export default function Planner() {
   });
   const [ready, setReady] = useState<boolean | null>(null);
   const [ai, setAI] = useState(false);
+  const directory = useDirectory();
+  const [startRegion, setStartRegion] = useState("");
   const [region, setRegion] = useState("");
   const [error, msg] = useState(""),
     request = useRef<AbortController | null>(null);
@@ -63,24 +66,23 @@ export default function Planner() {
   async function submit(input: Pref) {
     if (request.current || ready === null) return;
     msg("");
+    input.origin = input.origin?.trim() || undefined;
     if (!preferences.safeParse(input).success || input.date < today())
       return msg(
-        "Check your dates, budget and destination. Select at least one interest.",
+        "Check both places, dates and budget. Select at least one interest.",
       );
-    input.destination = canonical(input.destination);
-    if (!/\p{L}/u.test(input.destination))
+    const origin = resolvePlace(input.origin || "", startRegion);
+    const destination = resolvePlace(input.destination, region);
+    if (!destination || (input.origin?.trim() && !origin))
       return msg(
-        "Choose a locality from the PIN code suggestions or enter a place name.",
+        "Choose a place in the selected state or switch its filter to All India. For a PIN, select a locality.",
       );
-    if (
-      region &&
-      !input.destination.toLowerCase().includes(region.toLowerCase()) &&
-      !guide(input.destination)
-    ) {
-      const full = input.destination + ", " + region;
-      if (full.length > 120) return msg("Please shorten the destination name.");
-      input.destination = full;
-    }
+    if (origin.length > 120 || destination.length > 120)
+      return msg("Please shorten the place name.");
+    if (origin && origin.toLowerCase() === destination.toLowerCase())
+      return msg("Choose a different destination from your starting place.");
+    input.origin = origin || undefined;
+    input.destination = destination;
     request.current = new AbortController();
     try {
       const trip = ai
@@ -115,8 +117,10 @@ export default function Planner() {
         <button
           className="text"
           onClick={() => {
+            setStartRegion("");
             setRegion("");
             reset({
+              origin: "Ongole, Andhra Pradesh",
               destination: "Jaipur",
               days: 3,
               people: 2,
@@ -139,6 +143,19 @@ export default function Planner() {
           onSubmit={(event) => handleSubmit(submit)(event)}
         >
           <Destination
+            field="origin"
+            directory={directory}
+            state={startRegion}
+            setState={setStartRegion}
+            value={p.origin || ""}
+            change={(s) => {
+              setValue("origin", s);
+              msg("");
+            }}
+          />
+          <Destination
+            field="destination"
+            directory={directory}
             state={region}
             setState={setRegion}
             value={p.destination}
@@ -147,6 +164,10 @@ export default function Planner() {
               msg("");
             }}
           />
+          <p className="text-sm">
+            Search anywhere in India or filter each place by state. For an
+            unlisted place, type its name and state.
+          </p>
           <div className="pair">
             <label>
               Start date

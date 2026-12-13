@@ -29,6 +29,11 @@ const aliases: Record<string, string> = {
 };
 export function canonical(value: string) {
   const key = value.trim().toLowerCase();
+  const [first, state, extra] = key.split(",").map((s) => s.trim());
+  if (state && !extra && Object.hasOwn(aliases, first)) {
+    const target = aliases[first];
+    if (states[guides[target].state].toLowerCase() === state) return target;
+  }
   return Object.hasOwn(aliases, key)
     ? aliases[key]
     : Object.keys(guides).find(
@@ -40,48 +45,87 @@ export function canonical(value: string) {
 export function guide(name: string) {
   return Object.hasOwn(guides, name) ? guides[name] : undefined;
 }
-export function suggestions(query: string, state: string, rows: string[]) {
-  const q = query.trim().toLowerCase(),
-    city = canonical(q);
+export function resolvePlace(value: string, state: string) {
+  const raw = value.trim();
+  if (!/\p{L}/u.test(raw)) return "";
+  const name = canonical(raw);
+  const city = guide(name);
+  if (!state || (city && states[city.state] === state)) return name;
+  const region = raw
+    .split(",")
+    .at(-1)
+    ?.trim()
+    .replace(/\s+\d{6}$/, "");
+  if (region?.toLowerCase() === state.toLowerCase()) return raw;
+  if (city || states.some((s) => s.toLowerCase() === region?.toLowerCase()))
+    return "";
+  return raw + ", " + state;
+}
+
+export function suggestions(
+  query: string,
+  state: string,
+  rows: string[],
+  limit = 25,
+) {
+  const [q, ...parts] = query
+    .toLowerCase()
+    .split(",")
+    .map((s) => s.trim());
+  const regionQuery = parts.join(" ").replace(/\s/g, "");
+  const matchesRegion = (text: string) =>
+    !regionQuery || text.toLowerCase().replace(/\s/g, "").includes(regionQuery);
+  const city = canonical(q);
   const options = Object.keys(guides)
-    .filter(
-      (c) =>
-        (!state || states[guides[c].state] === state) &&
-        (c === city || c.toLowerCase().startsWith(q)),
+    .filter((c) => {
+      const region = states[guides[c].state];
+      return (
+        (!state || region === state) &&
+        matchesRegion(region) &&
+        (c === city ||
+          c.toLowerCase().startsWith(q) ||
+          Object.entries(aliases).some(
+            ([alias, target]) => target === c && alias.startsWith(q),
+          ))
+      );
+    })
+    .sort(
+      (a, b) => Number(b === city) - Number(a === city) || a.localeCompare(b),
     )
     .map((name) => ({ name, region: states[guides[name].state], value: name }));
-  if (q.length < 2) return options.sort((a, b) => a.name.localeCompare(b.name));
-  const result = options.slice(0, 10);
-  const exact: typeof options = [];
+  const exact: typeof options = [],
+    other: typeof options = [];
   const pin = /^\d+$/.test(q);
   for (const row of rows) {
+    if (pin ? !row.slice(-6).startsWith(q) : !row.toLowerCase().startsWith(q))
+      continue;
+    const [name, district, code, postal] = row.split("|");
+    const region = states[+code];
     if (
-      pin
-        ? !row.endsWith("|" + q) && !row.slice(-6).startsWith(q)
-        : !row.toLowerCase().startsWith(q)
+      !region ||
+      (state && region !== state) ||
+      !matchesRegion(district + region + postal)
     )
       continue;
-    const [name, district, code, postal] = row.split("|"),
-      region = states[+code];
-    if (!region || (state && region !== state)) continue;
-    const place = [...new Set([name, district, region].filter(Boolean))].join(
-      ", ",
-    );
-    const value = place + " " + postal;
-    if (
-      (pin || !options.some((x) => x.name === name && x.region === region)) &&
-      value.length <= 120
-    )
-      (name.toLowerCase() === q ? exact : result).push({
-        name,
-        region: [district, region, postal].filter(Boolean).join(" · "),
-        value,
-      });
-    if (result.length >= 25 && (pin || name.toLowerCase() > q)) break;
+    if (!pin && options.some((o) => o.name === name && o.region === region))
+      continue;
+    const value =
+      [...new Set([name, district, region].filter(Boolean))].join(", ") +
+      " " +
+      postal;
+    if (value.length > 120) continue;
+    const group = name.toLowerCase() === q ? exact : other;
+    group.push({
+      name,
+      region: [district, region, postal].filter(Boolean).join(" · "),
+      value,
+    });
+    if (exact.length + other.length >= limit) break;
   }
   return [
-    ...options.slice(0, 10),
+    ...options.filter((o) => o.name === city),
     ...exact,
-    ...result.slice(Math.min(options.length, 10)),
-  ].slice(0, 25);
+    ...options.filter((o) => o.name !== city),
+    ...other,
+  ].slice(0, limit);
 }

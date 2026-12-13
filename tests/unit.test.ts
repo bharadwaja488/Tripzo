@@ -117,7 +117,7 @@ test("API fails closed without provider keys", async () => {
     vi.unstubAllEnvs();
   }
 });
-import { guides, canonical, suggestions } from "../src/lib/india";
+import { guides, canonical, suggestions, resolvePlace } from "../src/lib/india";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 test("India guides and flexible fallback", () => {
@@ -144,6 +144,37 @@ test("PIN and state search using bundled records", () => {
   expect(suggestions("tirup", "Andhra Pradesh", rows)[0].name).toBe("Tirupati");
 });
 
+test("independent searches from Ongole to Bangalore and smaller towns", () => {
+  const rows = gunzipSync(readFileSync("public/india.bin"))
+    .toString()
+    .trim()
+    .split("\n");
+  const start = suggestions("Ongole", "Andhra Pradesh", rows)[0];
+  expect(start.value).toContain("Ongole, Prakasam, Andhra Pradesh 523001");
+  expect(resolvePlace(start.value, "Andhra Pradesh")).toBe(start.value);
+  expect(suggestions("523001", "", rows).some((o) => o.name === "Ongole")).toBe(
+    true,
+  );
+  expect(suggestions("Bangalore", "", rows)[0]).toMatchObject({
+    name: "Bengaluru",
+    region: "Karnataka",
+  });
+  expect(resolvePlace("Bangalore, Karnataka", "")).toBe("Bengaluru");
+  expect(resolvePlace("Bangalore", "Andhra Pradesh")).toBe("");
+  expect(suggestions("Chirala", "Andhra Pradesh", rows)[0].value).toContain(
+    "Bapatla",
+  );
+  expect(suggestions("Chirala, Jammu", "", rows)[0].value).toContain("Doda");
+  expect(suggestions("a", "Andhra Pradesh", rows, 50)).toHaveLength(50);
+  expect(resolvePlace("My village", "Andhra Pradesh")).toBe(
+    "My village, Andhra Pradesh",
+  );
+  expect(resolvePlace("523001", "Andhra Pradesh")).toBe("");
+  const trip = demo({ ...p, origin: start.value, destination: "Bengaluru" });
+  expect(tripSchema.parse(trip).p.origin).toBe(start.value);
+  expect(tripSchema.parse(demo(p)).p.origin).toBeUndefined();
+});
+
 import { health, planning } from "../src/lib/planning";
 const env = { GEMINI_API_KEY: "test-only" };
 function post(action: string, body: unknown) {
@@ -167,7 +198,8 @@ test("health exposes configuration status only", async () => {
   expect(await health({}).json()).toEqual({ ok: true, gemini: false });
 });
 test("gateway generates, deduplicates and optimizes with structured JSON", async () => {
-  const original = demo(p).plan;
+  const input = { ...p, origin: "Ongole, Andhra Pradesh" };
+  const original = demo(input).plan;
   const mock = vi
     .fn()
     .mockResolvedValueOnce(answer(original))
@@ -177,8 +209,8 @@ test("gateway generates, deduplicates and optimizes with structured JSON", async
   vi.stubGlobal("fetch", mock);
   try {
     const [a, b] = await Promise.all([
-      post("generate", { p }),
-      post("generate", { p }),
+      post("generate", { p: input }),
+      post("generate", { p: input }),
     ]);
     expect(mock).toHaveBeenCalledTimes(1);
     const trip = await a.json();
@@ -192,7 +224,7 @@ test("gateway generates, deduplicates and optimizes with structured JSON", async
     expect(sent.generationConfig.responseJsonSchema.properties.days.type).toBe(
       "array",
     );
-    expect(JSON.parse(sent.contents[0].parts[0].text)).toEqual(p);
+    expect(JSON.parse(sent.contents[0].parts[0].text)).toEqual(input);
     const cheaper = await (await post("optimize-budget", { trip })).json();
     expect(total(cheaper.plan.days)).toBeLessThan(total(original.days));
   } finally {

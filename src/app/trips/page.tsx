@@ -20,7 +20,7 @@ export default function Trips() {
   }, []);
   const results = list
     ?.filter((t) =>
-      [t.p.destination, t.plan.title]
+      [t.p.origin, t.p.destination, t.plan.title]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
@@ -46,8 +46,8 @@ export default function Trips() {
           {!cloud && <p>Demo profile · Saved in this browser only</p>}
           <div className="pair my-5">
             <input
-              placeholder="Search by destination"
-              aria-label="Search by destination"
+              placeholder="Search by starting place or destination"
+              aria-label="Search by starting place or destination"
               onChange={(e) => search(e.target.value)}
             />
             <select
@@ -75,6 +75,7 @@ export default function Trips() {
                 />
                 <h3>{t.plan.title}</h3>
                 <p>
+                  {t.p.origin && t.p.origin + " → "}
                   {t.p.destination} · {t.p.date} ·{" "}
                   {money(total(t.plan.days), t.p.currency)}
                 </p>

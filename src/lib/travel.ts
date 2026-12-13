@@ -10,6 +10,7 @@ export const interests = [
 ] as const;
 export const rates = { INR: 1, USD: 86, EUR: 98, GBP: 115 };
 export const preferences = z.object({
+  origin: z.string().trim().min(2).max(120).regex(/\p{L}/u).optional(),
   destination: z.string().trim().min(2).max(120),
   date: z.iso.date(),
   days: z.number().int().min(1).max(7),

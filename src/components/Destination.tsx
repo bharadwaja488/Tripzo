@@ -2,22 +2,9 @@ import { useEffect, useState } from "react";
 import { MapPin, Search, X } from "lucide-react";
 import states from "@/lib/states.json";
 import { suggestions } from "@/lib/india";
-export default function Destination({
-  value,
-  state,
-  setState,
-  change,
-}: {
-  value: string;
-  state: string;
-  setState: (s: string) => void;
-  change: (s: string) => void;
-}) {
-  const [open, show] = useState(false),
-    [rows, load] = useState<string[]>([]),
-    [failed, fail] = useState(false),
-    [options, list] = useState<ReturnType<typeof suggestions>>([]),
-    [index, highlight] = useState(-1);
+export function useDirectory() {
+  const [rows, load] = useState<string[]>([]);
+  const [failed, fail] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/india.bin", { signal: controller.signal })
@@ -31,14 +18,38 @@ export default function Destination({
       });
     return () => controller.abort();
   }, []);
+  return { rows, failed };
+}
+
+export default function Destination({
+  field,
+  directory,
+  value,
+  state,
+  setState,
+  change,
+}: {
+  field: "origin" | "destination";
+  directory: ReturnType<typeof useDirectory>;
+  value: string;
+  state: string;
+  setState: (s: string) => void;
+  change: (s: string) => void;
+}) {
+  const [open, show] = useState(false),
+    [limit, expand] = useState(25),
+    [options, list] = useState<ReturnType<typeof suggestions>>([]),
+    [index, highlight] = useState(-1);
+  const { rows, failed } = directory;
+  const label = field === "origin" ? "Starting from" : "Destination";
   useEffect(() => {
     if (!open) return;
     const id = setTimeout(() => {
-      list(suggestions(value, state, rows));
+      list(suggestions(value, state, rows, limit));
       highlight(-1);
     }, 100);
     return () => clearTimeout(id);
-  }, [open, value, state, rows]);
+  }, [open, value, state, rows, limit]);
   function choose(s: string) {
     change(s);
     show(false);
@@ -51,15 +62,19 @@ export default function Destination({
         if (!e.currentTarget.contains(e.relatedTarget)) show(false);
       }}
     >
-      <label>
-        State or union territory
+      <div className="row">
+        <label htmlFor={field}>{label}</label>
         <select
+          className="area-filter"
+          aria-label={label + " state or union territory"}
           value={state}
           onChange={(e) => {
             setState(e.target.value);
+            list([]);
+            expand(25);
             change("");
             show(true);
-            document.getElementById("place")?.focus();
+            document.getElementById(field)?.focus();
           }}
         >
           <option value="">All India</option>
@@ -67,27 +82,26 @@ export default function Destination({
             <option key={s}>{s}</option>
           ))}
         </select>
-      </label>
-      <label htmlFor="place" className="mt-4">
-        Destination
-      </label>
+      </div>
       <div className="relative">
         <Search size={18} className="absolute left-3 top-5 text-teal-700" />
         <input
-          id="place"
+          id={field}
           role="combobox"
           aria-expanded={open}
-          aria-controls="suggest"
+          aria-controls={field + "-results"}
           aria-autocomplete="list"
-          aria-activedescendant={index >= 0 ? "place-" + index : undefined}
+          aria-activedescendant={index >= 0 ? field + "-" + index : undefined}
           value={value}
-          required
+          required={field === "destination"}
           minLength={2}
           maxLength={120}
           autoComplete="off"
-          placeholder="City, village or PIN code"
+          placeholder="City, town, village or PIN"
           onFocus={() => show(true)}
           onChange={(e) => {
+            list([]);
+            expand(25);
             change(e.target.value);
             show(true);
             highlight(-1);
@@ -100,7 +114,7 @@ export default function Destination({
             if (e.key === "Enter" && open) {
               e.preventDefault();
               if (options[index]) choose(options[index].value);
-              else if (/^\d+$/.test(value) && options[0])
+              else if (/^\d{6}$/.test(value) && options.length === 1)
                 choose(options[0].value);
               else show(false);
               return;
@@ -117,7 +131,7 @@ export default function Destination({
               );
               highlight(next);
               document
-                .getElementById("place-" + next)
+                .getElementById(field + "-" + next)
                 ?.scrollIntoView({ block: "nearest" });
             }
           }}
@@ -125,11 +139,13 @@ export default function Destination({
         {value && (
           <button
             type="button"
-            aria-label="Clear destination"
+            aria-label={"Clear " + field}
             className="absolute right-3 top-5"
             onClick={() => {
+              list([]);
+              expand(25);
               change("");
-              document.getElementById("place")?.focus();
+              document.getElementById(field)?.focus();
             }}
           >
             <X size={18} />
@@ -137,9 +153,18 @@ export default function Destination({
         )}
         {open && (
           <div
-            id="suggest"
+            id={field + "-results"}
+            key={value + state}
+            onScroll={(e) => {
+              const box = e.currentTarget;
+              if (
+                options.length === limit &&
+                box.scrollHeight - box.scrollTop - box.clientHeight < 40
+              )
+                expand(limit + 25);
+            }}
             role="listbox"
-            aria-label="Destinations"
+            aria-label={label + " suggestions"}
             className="suggest"
           >
             {options.map((o, i) => (
@@ -147,7 +172,7 @@ export default function Destination({
                 key={o.value}
                 type="button"
                 role="option"
-                id={"place-" + i}
+                id={field + "-" + i}
                 aria-selected={index === i}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(o.value)}
@@ -171,10 +196,6 @@ export default function Destination({
           </div>
         )}
       </div>
-      <p className="mt-2 text-sm">
-        Choose a suggestion or enter any place in India. Include the state for
-        smaller towns and villages.
-      </p>
     </div>
   );
 }

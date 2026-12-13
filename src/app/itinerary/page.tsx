@@ -158,6 +158,23 @@ export default function Itinerary() {
           {trip.id ? "Save changes" : "Save Trip"}
         </button>
       </div>
+      {p.origin && (
+        <a
+          className="text mt-4 block break-words"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={
+            "https://www.google.com/maps/dir/?" +
+            new URLSearchParams({
+              api: "1",
+              origin: p.origin + ", India",
+              destination: p.destination + ", India",
+            })
+          }
+        >
+          Directions from {p.origin} to {p.destination} ↗
+        </a>
+      )}
       <div className="row my-5">
         <div>
           {plan.days.map((_, i) => (
