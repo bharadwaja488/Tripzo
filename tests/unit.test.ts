@@ -31,9 +31,17 @@ test("reject invalid inputs", () => {
     expect(preferences.safeParse({ ...p, ...bad }).success).toBe(false);
 });
 test("budget categories and optimization", () => {
-  const { days } = demo(p).plan;
+  const { days } = demo({ ...p, budget: 20000 }).plan;
   expect(total(days)).toBe(15920);
   expect(total(days.map(economize))).toBeLessThan(total(days));
+});
+test("demo chooses lower-cost options when the group estimate exceeds the budget", () => {
+  const standard = demo({ ...p, budget: 15920 });
+  const cheaper = demo(p);
+  expect(standard.optimized).toBe(false);
+  expect(cheaper.optimized).toBe(true);
+  expect(cheaper.plan.days).toEqual(standard.plan.days.map(economize));
+  expect(total(demo({ ...p, budget: 1 }).plan.days)).toBeGreaterThan(1);
 });
 test("invalid AI response", () => {
   const a = demo(p).plan;

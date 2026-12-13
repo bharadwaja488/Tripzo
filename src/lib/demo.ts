@@ -1,4 +1,4 @@
-import { type Pref, type Day, type Trip, interests, rates } from "./travel";
+import { type Pref, type Day, type Trip, interests, rates, total } from "./travel";
 import { guide } from "./india";
 export const cities = [
   "Bali",
@@ -145,16 +145,18 @@ export function sample(p: Pref, i: number, variant = 0): Day {
   };
 }
 export function demo(p: Pref): Trip {
+  const days = Array.from({ length: p.days }, (_, i) => sample(p, i));
+  const optimized = total(days) > p.budget;
   return {
     p,
     demo: true,
-    optimized: false,
+    optimized,
     plan: {
       destination: p.destination,
       currency: p.currency,
       title: p.destination + " getaway",
       duration: p.days,
-      days: Array.from({ length: p.days }, (_, i) => sample(p, i)),
+      days: optimized ? days.map(economize) : days,
     },
   };
 }
