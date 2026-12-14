@@ -41,6 +41,7 @@ export default function Planner() {
   });
   const [ready, setReady] = useState<boolean | null>(null);
   const [ai, setAI] = useState(false);
+  const [offerDemo, setOfferDemo] = useState(false);
   const directory = useDirectory();
   const [startRegion, setStartRegion] = useState("");
   const [region, setRegion] = useState("");
@@ -74,9 +75,10 @@ export default function Planner() {
   const p = useWatch({ control }) as Pref;
   const fares = groupFare(p);
   const remaining = destinationBudget(p);
-  async function submit(input: Pref) {
+  async function submit(input: Pref, useAI: boolean) {
     if (request.current || ready === null) return;
     msg("");
+    setOfferDemo(false);
     input.origin = input.origin?.trim() || undefined;
     if (groupFare(input) > 0 && destinationBudget(input) <= 0)
       return msg(
@@ -100,7 +102,7 @@ export default function Planner() {
     input.destination = destination;
     request.current = new AbortController();
     try {
-      const trip = ai
+      const trip = useAI
         ? await api(
             "trips/generate",
             { p: input },
@@ -111,16 +113,22 @@ export default function Planner() {
             ]),
           )
         : demo(input);
+      if (request.current.signal.aborted) return;
       sessionStorage.removeItem("returnTo");
       sessionStorage.setItem("current", JSON.stringify(trip));
       router.push("/itinerary/");
     } catch (e) {
+      setOfferDemo(useAI && !request.current?.signal.aborted);
       msg(
         request.current?.signal.aborted
           ? "Generation cancelled. Your preferences are still here."
-          : e instanceof Error
-            ? e.message
-            : "Could not generate. Please retry.",
+          : e instanceof DOMException && e.name === "TimeoutError"
+            ? "The planner took too long. Please try again."
+            : e instanceof TypeError || e instanceof SyntaxError
+              ? "Could not reach the planner. Check your connection and try again."
+              : e instanceof Error
+                ? e.message
+                : "Could not generate. Please retry.",
       );
     } finally {
       request.current = null;
@@ -132,6 +140,7 @@ export default function Planner() {
         <h1>Plan your trip</h1>
         <button
           className="text"
+          disabled={isSubmitting}
           onClick={() => {
             setStartRegion("");
             setRegion("");
@@ -157,7 +166,11 @@ export default function Planner() {
       <div className="columns">
         <form
           className="panel space-y-5"
-          onSubmit={(event) => handleSubmit(submit)(event)}
+          onSubmit={(event) => {
+            const button = (event.nativeEvent as SubmitEvent).submitter;
+            const useAI = ai && button?.getAttribute("value") !== "demo";
+            return handleSubmit((input) => submit(input, useAI))(event);
+          }}
         >
           <Destination
             field="origin"
@@ -372,6 +385,17 @@ export default function Planner() {
               ? "Building your itinerary…"
               : "Generate My Itinerary"}
           </button>
+          {error && ai && offerDemo && !isSubmitting && (
+            <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
+              <p className="text-sm">
+                Keep these details and use sample stops and costs. No new Gemini
+                request is needed.
+              </p>
+              <button className="text mt-2 min-h-10" type="submit" value="demo">
+                Generate a demo itinerary
+              </button>
+            </div>
+          )}
           {isSubmitting && (
             <button type="button" onClick={() => request.current?.abort()}>
               Cancel

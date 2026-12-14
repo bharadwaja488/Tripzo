@@ -22,10 +22,12 @@ The print view works without an account. It includes the route, every day’s st
 | --- | --- |
 | Place search | Two independent state filters and a shared directory of over 160,000 postal records. Search by name or PIN, use aliases such as Bangalore, or type an unlisted place. |
 | Generation | A Next.js route validates preferences and sends a structured JSON request to Gemini. The API key stays on the server. Demo mode uses local sample itineraries. |
-| Response checks | Zod checks the returned shape. Application code verifies destination, currency, duration and the order of daily stops. Regeneration replaces only the selected day. |
+| Response checks | Zod checks the returned shape. Application code verifies destination, currency, duration and the order of daily stops. New Gemini plans must have distinct stop names and lodging for each night, with no extra stay on the departure day. Regeneration changes only the selected day and keeps the overnight estimate. |
 | Cost calculation | TypeScript adds lodging, food, local transport, activity fees and miscellaneous costs. The app adds the group fare once, regardless of trip duration. |
 | Optimization | Gemini receives the estimated cost and spending target. The server recalculates the proposed total and accepts only a reduction. If both attempts fail, the original itinerary stays available. |
 | Saving | The public demo profile saves trips in the current browser. Optional Supabase integration supports email sign-in, password recovery and owner-scoped database access. Each itinerary save returns its own database ID, even if another tab saves at the same time. |
+
+If Gemini returns repeated stops, a missing night or an incomplete response, Tripzo requests one correction when a retry is available. Stop names are compared after normalizing Unicode, spacing, punctuation and case. Different names for the same place can still slip through. If generation fails, **Generate a demo itinerary** uses the form details and clearly labels the result as sample data. Failed edits leave the existing itinerary intact.
 
 A lower estimate may still exceed the budget. Tripzo shows the remaining amount or shortfall. Prices, opening hours, routes and availability need independent confirmation. Map links open searches or directions. Destination covers are AI illustrations.
 

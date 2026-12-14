@@ -168,3 +168,43 @@ test("print all seven days across New Year without a travel fare", async ({
   const pdf = await page.pdf({ preferCSSPageSize: true });
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 });
+
+test("a Gemini failure offers an explicit demo with the original preferences", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  let attempts = 0;
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { ok: true, gemini: true } }),
+  );
+  await page.route("**/api/trips/generate", (route) => {
+    attempts++;
+    return route.fulfill({
+      status: 503,
+      json: { error: "Gemini is busy. Try again in a moment." },
+    });
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/plan");
+  await button("Try an example").click();
+  await button("Gemini AI").click();
+  await page.getByLabel(/Round-trip fare per person/).fill("1700");
+  await button("Generate My Itinerary").click();
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "Gemini is busy",
+  );
+  await expect(button("Gemini AI")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel(/Round-trip fare per person/)).toHaveValue(
+    "1700",
+  );
+  await button("Generate a demo itinerary").click();
+  await expect(
+    page.getByText(/Demo itinerary.*Jaipur/).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Directions from Ongole/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "₹19,320" })).toBeVisible();
+  expect(attempts).toBe(1);
+});

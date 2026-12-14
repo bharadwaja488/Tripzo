@@ -9,7 +9,7 @@ import {
   tripTotal,
   destinationBudget,
 } from "../src/lib/travel";
-import { cities, demo, economize } from "../src/lib/demo";
+import { cities, demo, economize, sample } from "../src/lib/demo";
 import { generate } from "../src/lib/gemini";
 import { database } from "../src/lib/database";
 import { endpoint } from "../src/lib/server";
@@ -64,7 +64,7 @@ test("protected route", async () => {
 test("Gemini response, selective regeneration and quota", async () => {
   vi.stubEnv("GEMINI_API_KEY", "mock");
   const trip = demo(p),
-    replacement = demo({ ...p, days: 1 }).plan;
+    replacement = { ...trip.plan, duration: 1, days: [sample(p, 1, 2)] };
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(
@@ -79,7 +79,11 @@ test("Gemini response, selective regeneration and quota", async () => {
   try {
     const signal = new AbortController().signal;
     const out = await generate("regenerate-day", { trip, index: 1 }, signal);
-    expect(out.plan.days[1]).toEqual(replacement.days[0]);
+    expect(out.plan.days[0]).toEqual(trip.plan.days[0]);
+    expect(out.plan.days[1]).toEqual({
+      ...replacement.days[0],
+      Accommodation: trip.plan.days[1].Accommodation,
+    });
     expect(out.plan.days[2]).toEqual(trip.plan.days[2]);
     await expect(generate("generate", { p }, signal)).rejects.toMatchObject({
       status: 429,
@@ -419,3 +423,100 @@ test.each(["GET", "PATCH", "DELETE"])(
     }
   },
 );
+
+test("Gemini corrects duplicate stop names across days, including Indian scripts", async () => {
+  const original = demo(p).plan;
+  const invalid = structuredClone(original);
+  invalid.days[0].stops[0].name = "आमेर किला";
+  invalid.days[2].stops[1].name = "आमेर-किला!";
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(answer(invalid))
+    .mockResolvedValueOnce(answer(original));
+  vi.stubGlobal("fetch", mock);
+  try {
+    const trip = await generate(
+      "generate",
+      { p },
+      new AbortController().signal,
+      env,
+    );
+    expect(trip.plan).toEqual(original);
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(
+      JSON.parse(mock.mock.calls[1][1].body).systemInstruction.parts[0].text,
+    ).toContain("Use distinct named stops");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("optimization cannot report savings by dropping a hotel night", async () => {
+  const trip = demo(p);
+  const bad = structuredClone(trip.plan);
+  bad.days[0].Accommodation = 0;
+  const mock = vi.fn().mockImplementation(async () => answer(bad));
+  vi.stubGlobal("fetch", mock);
+  try {
+    await expect(
+      generate("optimize-budget", { trip }, new AbortController().signal, env),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(trip).toEqual(demo(p));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("day trips reject a departure-night charge, without breaking legacy saves", async () => {
+  const one = demo({ ...p, days: 1 });
+  const billed = structuredClone(one);
+  billed.plan.days[0].Accommodation = 2500;
+  expect(tripSchema.safeParse(billed).success).toBe(true);
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(answer(billed.plan))
+    .mockResolvedValueOnce(answer(one.plan));
+  vi.stubGlobal("fetch", mock);
+  try {
+    const result = await generate(
+      "generate",
+      { p: one.p },
+      new AbortController().signal,
+      env,
+    );
+    expect(result.plan.days[0].Accommodation).toBe(0);
+    expect(mock).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("regeneration rejects a reshuffle and a duplicate from an unchanged day", async () => {
+  const trip = demo(p);
+  const day = structuredClone(trip.plan.days[1]);
+  const reversed = day.stops.map((s) => s.name.toUpperCase()).reverse();
+  day.stops.forEach((s, i) => (s.name = reversed[i]));
+  const other = sample(p, 1, 2);
+  other.stops[1].name = "AMBER-FORT";
+  const replacement = { ...trip.plan, duration: 1 };
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(answer({ ...replacement, days: [day] }))
+    .mockResolvedValueOnce(answer({ ...replacement, days: [other] }));
+  vi.stubGlobal("fetch", mock);
+  try {
+    await expect(
+      generate(
+        "regenerate-day",
+        { trip, index: 1 },
+        new AbortController().signal,
+        env,
+      ),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(trip).toEqual(demo(p));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
