@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { account, cloud, saved } from "@/lib/client";
+import { account, deviceDemo, saved } from "@/lib/client";
 import { money, today, tripDates, tripTotal, type Trip } from "@/lib/travel";
 import { photo } from "@/lib/demo";
 const dates = new Intl.DateTimeFormat("en-IN", {
@@ -56,9 +56,9 @@ export default function Trips() {
       ) : list ? (
         <>
           <p>
-            {cloud
-              ? "Saved to your account"
-              : "Demo profile · Saved in this browser only"}
+            {deviceDemo()
+              ? "Demo profile · Saved in this browser only"
+              : "Saved to your account"}
           </p>
           <div
             className="mt-4 flex flex-wrap"

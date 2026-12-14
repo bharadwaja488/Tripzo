@@ -28,7 +28,7 @@ import {
   type Trip,
 } from "@/lib/travel";
 import { covers, economize, sample, photo, cities } from "@/lib/demo";
-import { account, api, saved, cloud } from "@/lib/client";
+import { account, api, saved, deviceDemo } from "@/lib/client";
 const LiveMap = dynamic(() => import("@/components/LiveMap"), { ssr: false });
 export default function Itinerary() {
   const router = useRouter();
@@ -55,7 +55,7 @@ export default function Itinerary() {
         sessionStorage.setItem("current", JSON.stringify(updated));
         set(updated);
         msg(
-          cloud ? "Saved to My Trips." : "Saved to My Trips in this browser.",
+          deviceDemo() ? "Saved to My Trips in this browser." : "Saved to My Trips.",
         );
       } catch {
         msg("Save failed. Check your session and retry.");

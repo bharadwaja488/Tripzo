@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Menu, X, UserRound } from "lucide-react";
-import { account, auth, cloud, logout } from "@/lib/client";
+import { account, auth, cloud, deviceDemo, logout } from "@/lib/client";
 export default function Header() {
   const path = usePathname(),
     [signOutError, showError] = useState(false),
@@ -12,7 +12,7 @@ export default function Header() {
   useEffect(() => {
     set(false);
     showError(false);
-    if (!cloud) {
+    if (!cloud || deviceDemo()) {
       account()
         .then(login)
         .catch(() => login(false));

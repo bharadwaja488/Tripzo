@@ -1,5 +1,5 @@
 "use client";
-import { cloud, auth } from "@/lib/client";
+import { account, cloud, auth, deviceDemo } from "@/lib/client";
 import { useEffect, useState, type FormEvent } from "react";
 
 const titles = {
@@ -53,7 +53,11 @@ export default function Login() {
     };
   }, []);
 
-  function finish() {
+  function finish(demo = false) {
+    if (demo) {
+      if (cloud) sessionStorage.tripzoDemo = "yes";
+      else localStorage.preview = "yes";
+    } else sessionStorage.removeItem("tripzoDemo");
     const pending =
       new URLSearchParams(location.search).get("save") === "1" &&
       sessionStorage.returnTo === "save";
@@ -129,23 +133,7 @@ export default function Login() {
     <main className="wrap inner">
       <div className="panel login space-y-5">
         <h2>{cloud ? titles[mode] : "Save trips on this device"}</h2>
-        {!cloud ? (
-          <>
-            <p>
-              Demo profile · Trips stay in this browser. Anyone using this
-              browser can access them. No password or real account required.
-            </p>
-            <button
-              className="primary w-full"
-              onClick={() => {
-                localStorage.preview = "yes";
-                finish();
-              }}
-            >
-              Continue as demo traveler
-            </button>
-          </>
-        ) : (
+        {cloud && (
           <form key={mode} className="space-y-4" onSubmit={submit}>
             {signup && (
               <label>
@@ -243,6 +231,35 @@ export default function Login() {
               </div>
             )}
           </form>
+        )}
+        {(!cloud || mode === "login") && (
+          <div className={cloud ? "border-t border-slate-200 pt-5" : ""}>
+            <p className="text-sm">
+              Demo trips stay in this browser and are visible to anyone using
+              this browser profile. No account required.
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              className={cloud ? "chip w-full" : "primary w-full mt-4"}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  if (cloud && !deviceDemo() && (await account())) {
+                    msg("Sign out of your account before starting a demo.");
+                    return;
+                  }
+                  finish(true);
+                } catch {
+                  msg("Could not start the demo. Check browser storage and retry.");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Continue as demo traveler
+            </button>
+          </div>
         )}
       </div>
     </main>

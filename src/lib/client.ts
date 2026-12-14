@@ -18,14 +18,19 @@ export function auth() {
 async function token() {
   return (await (await auth()).auth.getSession()).data.session?.access_token;
 }
+// Opt in per tab on hosted builds. Never fall back to the demo on auth errors.
+export function deviceDemo() {
+  return cloud ? sessionStorage.tripzoDemo === "yes" : localStorage.preview === "yes";
+}
 export async function account() {
-  return cloud ? !!(await token()) : localStorage.preview === "yes";
+  return deviceDemo() || (cloud && !!(await token()));
 }
 export async function logout() {
-  if (cloud) {
+  if (cloud && !deviceDemo()) {
     const { error } = await (await auth()).auth.signOut({ scope: "local" });
     if (error) throw error;
-  } else localStorage.removeItem("preview");
+  } else if (cloud) sessionStorage.removeItem("tripzoDemo");
+  else localStorage.removeItem("preview");
   sessionStorage.removeItem("current");
   sessionStorage.removeItem("returnTo");
 }
@@ -35,7 +40,7 @@ export async function api(
   method = body ? "POST" : "GET",
   signal?: AbortSignal,
 ) {
-  const key = cloud ? await token() : null;
+  const key = cloud && !deviceDemo() ? await token() : null;
   const res = await fetch("/api/" + path, {
     method,
     headers: {
@@ -55,7 +60,7 @@ export async function saved(
   value?: Trip | string,
 ): Promise<Trip[]> {
   if (!(await account())) throw Error("Please sign in again.");
-  if (cloud)
+  if (cloud && !deviceDemo())
     return api(
       "trips" + (id ? "/" + id : ""),
       typeof value === "string" ? { title: value } : value,

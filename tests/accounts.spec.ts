@@ -192,3 +192,32 @@ test("a recovery email lets the traveler set a new password and sign in", async 
   await button("Sign in").click();
   await expect(page.getByText("Saved to your account")).toBeVisible();
 });
+
+test("demo saves stay on this device with account sign-in enabled", async ({
+  page,
+  baseURL,
+}) => {
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/trips") writes.push(r.method());
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/plan");
+  await button("Try an example").click();
+  await button("Demo").click();
+  await button("Generate My Itinerary").click();
+  await button("Save Trip").click();
+  await expect(button("Create an account")).toBeVisible();
+  await button("Continue as demo traveler").click();
+  await expect(page.getByText("Saved to My Trips in this browser.")).toBeVisible();
+  await page.goto("/trips");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByText(/Demo profile/)).toBeVisible();
+  await button("Sign out").click();
+  await expect(page).toHaveURL(baseURL + "/");
+  await page.goto("/trips");
+  await expect(page.getByText("Sign in to see your trips")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
