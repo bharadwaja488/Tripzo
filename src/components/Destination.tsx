@@ -197,7 +197,7 @@ export default function Destination({
                 onClick={(e) => {
                   choose(o.value);
                   if (e.detail > 0) document.getElementById(field)?.blur();
-                }
+                }}
               >
                 <MapPin size={17} />
                 <span>
