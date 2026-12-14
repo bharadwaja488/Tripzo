@@ -46,15 +46,19 @@ for (const width of [1440, 390])
     await expect(page.getByText("₹17,000 left for your stay")).toBeVisible();
     await snap("plan");
     await click("Generate My Itinerary");
-    await expect(page.getByText("Amber Fort", { exact: true })).toBeVisible();
+    await expect(
+      page.locator(".columns").getByText("Amber Fort", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: "₹18,920" })).toBeVisible();
     await expect(
-      page.getByText("Round-trip fares", { exact: true }),
+      page.locator(".columns").getByText("Round-trip fares", { exact: true }),
     ).toBeVisible();
     await snap("itinerary");
     await click("Day 2");
     await click("Regenerate Day");
-    await expect(page.getByText("Jaigarh Fort", { exact: true })).toBeVisible();
+    await expect(
+      page.locator(".columns").getByText("Jaigarh Fort", { exact: true }),
+    ).toBeVisible();
     await click("Day 1");
     await click("Amber Fort");
     await expect(page.locator(".chosen")).toHaveAttribute(
@@ -65,6 +69,34 @@ for (const width of [1440, 390])
     await expect(page.getByRole("status").first()).toContainText(
       "Estimated savings",
     );
+    const sheet = page.getByRole("article", { name: "Printable itinerary" });
+    await expect(sheet).toBeHidden();
+    await page.evaluate(() => {
+      window.print = () => {
+        document.body.dataset.printed = "yes";
+      };
+    });
+    await click("Print / Save PDF");
+    await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
+    const estimate = await page.locator("aside h2").innerText();
+    await page.emulateMedia({ media: "print" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("heading", { level: 2 })).toHaveCount(3);
+    await expect(sheet).toContainText("Ongole, Andhra Pradesh → Jaipur");
+    await expect(sheet.locator(".sheet-summary dd").first()).toHaveText(
+      estimate,
+    );
+    await expect(sheet.locator(".sheet-costs")).toContainText("₹3,000");
+    await expect(
+      sheet.getByRole("link", { name: "Jaigarh Fort" }),
+    ).toHaveAttribute("href", /Jaigarh%20Fort/);
+    await expect(
+      page.locator("header, footer, .columns").filter({ visible: true }),
+    ).toHaveCount(0);
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    await page.emulateMedia({ media: "screen" });
+    await expect(sheet).toBeHidden();
     await click("Save Trip");
     await click("Continue as demo traveler");
     await expect(page.getByText(/Saved to My Trips/)).toBeVisible();
@@ -109,3 +141,30 @@ for (const width of [1440, 390])
     await expect(page.locator(".hero")).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+test("print all seven days across New Year without a travel fare", async ({
+  page,
+}) => {
+  const year = new Date().getFullYear() + 1;
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await page.getByRole("button", { name: "Try an example" }).click();
+  await page.getByLabel("Start date").fill(year + "-12-30");
+  await page.getByRole("combobox", { name: "Days" }).selectOption("7");
+  await page.getByLabel(/Round-trip fare per person/).fill("");
+  await page.getByRole("button", { name: "Generate My Itinerary" }).click();
+  await expect(page.getByRole("button", { name: "Day 7" })).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  const sheet = page.getByRole("article", { name: "Printable itinerary" });
+  const headings = sheet.getByRole("heading", { level: 2 });
+  await expect(headings).toHaveCount(7);
+  await expect(headings.first()).toContainText("30 Dec " + year);
+  await expect(headings.last()).toContainText("5 Jan " + (year + 1));
+  await expect(sheet.getByRole("link")).toHaveCount(28);
+  await expect(sheet).toContainText(
+    "Travel to and from the destination is excluded.",
+  );
+  await expect(sheet).toContainText("Over budget");
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+});

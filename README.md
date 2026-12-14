@@ -11,7 +11,10 @@ Plan one to seven days in India, compare estimated costs against a group budget,
 1. Open **Plan a Trip** and choose **Try an example**. This fills in Ongole to Jaipur for two people. Select **Demo** for repeatable sample data, or **Gemini AI** for a generated itinerary.
 2. Check the budget before generating. Two round-trip fares of ₹1,500 reserve ₹3,000 and leave ₹17,000 for the stay. The fare is an example supplied by the form. Travelers can enter their own estimate or leave it blank.
 3. Choose **Generate My Itinerary**. Demo mode starts at ₹18,920 including fares. Open **Day 2**, regenerate it, and check that **Day 1** still starts at Amber Fort.
-4. Choose **Optimize Budget**. Compare the revised estimate and the fixed fare line. Then save the trip, reload **My Trips** and search for Ongole. Select **Upcoming**, then **Past** and **Clear filters** to see how the date range controls trip history.
+4. Choose **Optimize Budget**. Compare the revised estimate and the fixed fare line. Use **Print / Save PDF** to preview all three days, including the updated second day. Choose **Save as PDF** in the browser’s print dialog where supported.
+5. Save the trip, reload **My Trips** and search for Ongole. Select **Upcoming**, then **Past** and **Clear filters** to see how the date range controls trip history.
+
+The print view works without an account. It includes the route, every day’s stops and map links, daily estimates and the group budget. Fares appear once in the group estimate. Printing uses the current itinerary, including unsaved changes, and makes no additional AI request.
 
 ## How it works
 

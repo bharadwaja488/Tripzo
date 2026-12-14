@@ -710,3 +710,89 @@ i {
   font-size: 0.83rem;
   font-weight: 450;
 }
+
+.trip-sheet {
+  display: none;
+}
+@media print {
+  @page trip {
+    size: A4;
+    margin: 14mm 16mm;
+  }
+  body:has(.trip-sheet) {
+    background: white;
+    page: trip;
+  }
+  body:has(.trip-sheet) > header,
+  body:has(.trip-sheet) > footer,
+  .trip-page > :not(.trip-sheet) {
+    display: none;
+  }
+  .trip-page {
+    width: 100%;
+    padding: 0;
+  }
+  .trip-sheet {
+    display: block;
+    font-size: 10pt;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+  .trip-sheet section {
+    break-inside: avoid;
+    margin-bottom: 6mm;
+  }
+  .sheet-brand {
+    color: var(--teal);
+    font-size: 16pt;
+    letter-spacing: -0.04em;
+  }
+  .trip-sheet h1 {
+    font-size: 23pt;
+    margin: 3mm 0 1.5mm;
+  }
+  .trip-sheet h2 {
+    font-size: 14pt;
+  }
+  .sheet-summary,
+  .sheet-costs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1mm 6mm;
+    margin-top: 3mm;
+  }
+  .sheet-summary {
+    border-block: 1pt solid var(--edge);
+    padding: 3mm 0;
+  }
+  .sheet-summary dd {
+    font-size: 15pt;
+    font-weight: 700;
+  }
+  .sheet-costs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sheet-note {
+    margin: 2mm 0;
+    font-size: 9pt;
+  }
+  .sheet-day {
+    border-top: 1.5pt solid var(--teal);
+    padding: 3mm 0 1mm;
+    break-after: avoid;
+  }
+  .sheet-stop {
+    display: grid;
+    grid-template-columns: 22mm minmax(0, 1fr) auto;
+    gap: 3mm;
+    padding: 1.6mm 0;
+    border-bottom: 0.5pt solid var(--edge);
+    break-inside: avoid;
+  }
+  .sheet-stop a {
+    font-weight: 650;
+    color: #06665d;
+    text-decoration: underline;
+    text-underline-offset: 1.5pt;
+  }
+}

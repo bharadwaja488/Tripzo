@@ -11,8 +11,13 @@ import {
   Bookmark,
   MapPinned,
   Wallet,
+  Printer,
 } from "lucide-react";
 import Link from "next/link";
+import PrintItinerary, {
+  dayDate,
+  mapSearch,
+} from "@/components/PrintItinerary";
 import dynamic from "next/dynamic";
 import {
   breakdown,
@@ -153,13 +158,12 @@ export default function Itinerary() {
       wait("");
     }
   }
-  const date = new Date(p.date + "T12:00:00");
-  date.setDate(date.getDate() + index);
+  const date = dayDate(p.date, index);
   const items: [string, number][] = Object.entries(breakdown(plan.days)),
     colors = ["#0d9488", "#f59e0b", "#5782cd", "#9354b4", "#8496aa", "#be5160"];
   if (fare) items.push(["Round-trip fares", fare]);
   return (
-    <main className="wrap inner">
+    <main className="wrap inner trip-page">
       <div className="banner row">
         <img src={photo(p.destination)} alt="" />
         <div>
@@ -169,8 +173,8 @@ export default function Itinerary() {
             {!covers.includes(p.destination) && " · Illustrative cover"}
           </strong>
           <h1 className="my-3">{plan.title}</h1>
-          {p.days} days · {p.people} traveler{p.people > 1 ? "s" : ""} ·{" "}
-          {p.pace} · {p.interests.join(", ")}
+          {p.days} {p.days === 1 ? "day" : "days"} · {p.people} traveler
+          {p.people > 1 ? "s" : ""} · {p.pace} · {p.interests.join(", ")}
         </div>
         <button
           disabled={!!busy}
@@ -216,9 +220,24 @@ export default function Itinerary() {
             </button>
           ))}
         </div>
-        <Link className="text" href="/trips/">
-          My Trips
-        </Link>
+        <div className="flex items-center gap-5">
+          <button
+            className="text min-h-10"
+            disabled={!!busy}
+            onClick={() => {
+              if (typeof window.print === "function") window.print();
+              else
+                msg(
+                  "Open Tripzo in a browser with printing support to save a PDF.",
+                );
+            }}
+          >
+            <Printer size={17} aria-hidden /> Print / Save PDF
+          </button>
+          <Link className="text" href="/trips/">
+            My Trips
+          </Link>
+        </div>
       </div>
       <div role="status" className="text mb-3">
         {busy || message}
@@ -321,15 +340,7 @@ export default function Itinerary() {
                 className={"maplink " + (i === marker ? "chosen" : "")}
                 target="_blank"
                 rel="noreferrer"
-                href={
-                  "https://www.google.com/maps/search/?api=1&query=" +
-                  encodeURIComponent(
-                    s +
-                      ", " +
-                      p.destination +
-                      (cities.includes(p.destination) ? "" : ", India"),
-                  )
-                }
+                href={mapSearch(s, p.destination)}
               >
                 {i + 1}. {s} ↗
               </a>
@@ -386,6 +397,7 @@ export default function Itinerary() {
           </section>
         </aside>
       </div>
+      <PrintItinerary trip={trip} items={items} />
     </main>
   );
 }
