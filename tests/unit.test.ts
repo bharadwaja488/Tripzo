@@ -1,5 +1,13 @@
 import { test, expect, vi } from "vitest";
-import { preferences, validate, total, tripSchema } from "../src/lib/travel";
+import {
+  preferences,
+  validate,
+  total,
+  tripSchema,
+  groupFare,
+  tripTotal,
+  destinationBudget,
+} from "../src/lib/travel";
 import { cities, demo, economize } from "../src/lib/demo";
 import { generate } from "../src/lib/gemini";
 import { database } from "../src/lib/database";
@@ -252,6 +260,57 @@ test("timeout keeps previous plan intact", async () => {
   );
   try {
     expect((await post("optimize-budget", { trip: demo(p) })).status).toBe(504);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("round-trip fares are counted once per traveler, independent of duration", () => {
+  const input = { ...p, budget: 20000, farePerPerson: 1500 };
+  const trip = demo(input);
+  expect(groupFare(input)).toBe(3000);
+  expect(destinationBudget(input)).toBe(17000);
+  expect(tripTotal(trip)).toBe(18920);
+  expect(tripTotal(tripSchema.parse(JSON.parse(JSON.stringify(trip))))).toBe(
+    18920,
+  );
+  expect(groupFare({ ...input, days: 7, people: 4 })).toBe(6000);
+  expect(tripTotal(demo(p))).toBe(total(demo(p).plan.days));
+});
+test("fares change demo choices and must leave room for the stay", () => {
+  const base = { ...p, budget: 15920 };
+  expect(demo(base).optimized).toBe(false);
+  expect(demo({ ...base, farePerPerson: 1000 }).optimized).toBe(true);
+  for (const farePerPerson of [-1, 0.5, 7960, 8000]) {
+    expect(preferences.safeParse({ ...base, farePerPerson }).success).toBe(
+      false,
+    );
+  }
+  expect(preferences.safeParse({ ...base, farePerPerson: 0 }).success).toBe(
+    true,
+  );
+});
+test("Gemini receives the destination allowance and optimization preserves the fare", async () => {
+  const input = { ...p, budget: 20000, farePerPerson: 1500 };
+  const original = demo(input).plan;
+  const cheaper = { ...original, days: original.days.map(economize) };
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(answer(original))
+    .mockResolvedValueOnce(answer(original))
+    .mockResolvedValueOnce(answer(cheaper));
+  vi.stubGlobal("fetch", mock);
+  try {
+    const trip = await (await post("generate", { p: input })).json();
+    expect(
+      JSON.parse(mock.mock.calls[0][1].body).systemInstruction.parts[0].text,
+    ).toContain("17000 INR");
+    const result = await (await post("optimize-budget", { trip })).json();
+    expect(result.optimized).toBe(true);
+    expect(tripTotal(result)).toBe(total(cheaper.days) + 3000);
+    expect(tripTotal(trip) - tripTotal(result)).toBe(
+      total(original.days) - total(cheaper.days),
+    );
   } finally {
     vi.unstubAllGlobals();
   }

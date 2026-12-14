@@ -5,7 +5,16 @@ import { Sparkles, User, Users, Heart, UsersRound, MapPin } from "lucide-react";
 import Destination, { useDirectory } from "@/components/Destination";
 import { canonical, guide, resolvePlace } from "@/lib/india";
 import { covers, cities, photo, demo } from "@/lib/demo";
-import { today, preferences, type Pref, interests, rates } from "@/lib/travel";
+import {
+  today,
+  preferences,
+  type Pref,
+  interests,
+  rates,
+  money,
+  groupFare,
+  destinationBudget,
+} from "@/lib/travel";
 import { api } from "@/lib/client";
 import { useRouter } from "next/navigation";
 export default function Planner() {
@@ -63,10 +72,16 @@ export default function Planner() {
     };
   }, [setValue]);
   const p = useWatch({ control }) as Pref;
+  const fares = groupFare(p);
+  const remaining = destinationBudget(p);
   async function submit(input: Pref) {
     if (request.current || ready === null) return;
     msg("");
     input.origin = input.origin?.trim() || undefined;
+    if (groupFare(input) > 0 && destinationBudget(input) <= 0)
+      return msg(
+        "Reduce the round-trip fare or increase the total budget to cover your stay.",
+      );
     if (!preferences.safeParse(input).success || input.date < today())
       return msg(
         "Check both places, dates and budget. Select at least one interest.",
@@ -126,7 +141,8 @@ export default function Planner() {
               people: 2,
               group: "Couple",
               date: new Date(Date.now() + 864000000).toISOString().slice(0, 10),
-              budget: 12000,
+              budget: 20000,
+              farePerPerson: 1500,
               currency: "INR",
               pace: "Balanced",
               interests: ["Culture", "Food"],
@@ -183,11 +199,12 @@ export default function Planner() {
             </label>
           </div>
           <div className="pair">
-            <label>
-              Total budget
+            <div>
+              <label htmlFor="group-budget">Group budget</label>
               <div className="flex gap-1">
                 <select
-                  style={{ width: 94 }}
+                  className="shrink-0"
+                  style={{ width: 74 }}
                   aria-label="Currency"
                   {...register("currency")}
                 >
@@ -197,13 +214,14 @@ export default function Planner() {
                 </select>
                 <input
                   type="number"
+                  id="group-budget"
                   required
                   min="1"
                   max={100000000}
                   {...register("budget", { valueAsNumber: true })}
                 />
               </div>
-            </label>
+            </div>
             <label>
               Travelers
               <input
@@ -214,6 +232,42 @@ export default function Planner() {
                 {...register("people", { valueAsNumber: true })}
               />
             </label>
+          </div>
+          <div>
+            <label>
+              Round-trip fare per person ({p.currency})
+              <input
+                type="number"
+                min="0"
+                step="1"
+                max={100000000}
+                placeholder="Optional"
+                aria-describedby="fare-summary"
+                {...register("farePerPerson", {
+                  setValueAs: (value) =>
+                    value === "" || value == null ? undefined : Number(value),
+                })}
+              />
+            </label>
+            <p id="fare-summary" aria-live="polite" className="mt-2 text-sm">
+              {fares > 0 && Number.isFinite(remaining) ? (
+                remaining > 0 ? (
+                  <>
+                    <strong className="text-teal-800">
+                      {money(remaining, p.currency)} left for your stay
+                    </strong>{" "}
+                    after {money(fares, p.currency)} in group fares.
+                  </>
+                ) : (
+                  <strong className="text-red-700">
+                    Fares use your entire budget or more. Adjust the fare or
+                    budget.
+                  </strong>
+                )
+              ) : (
+                "Enter your estimate for both directions. Leave blank to budget only for your stay."
+              )}
+            </p>
           </div>
           <fieldset>
             <legend>Travel type</legend>
@@ -345,8 +399,7 @@ export default function Planner() {
                   : guide(canonical(p.destination)) ||
                       cities.includes(p.destination)
                     ? "Sample sightseeing stops with flexible local searches for extra days. All costs are estimates."
-                    : "Flexible plan with activity ideas, local map searches and estimated costs. No verified venues."}{" "}
-              Travel to the destination is excluded.
+                    : "Flexible plan with activity ideas, local map searches and estimated costs. No verified venues."}
             </p>
           </div>
         </aside>

@@ -9,11 +9,12 @@ export const interests = [
   "Spiritual",
 ] as const;
 export const rates = { INR: 1, USD: 86, EUR: 98, GBP: 115 };
-export const preferences = z.object({
+const tripInputs = z.object({
   origin: z.string().trim().min(2).max(120).regex(/\p{L}/u).optional(),
   destination: z.string().trim().min(2).max(120),
   date: z.iso.date(),
   days: z.number().int().min(1).max(7),
+  farePerPerson: z.number().int().min(0).max(100000000).optional(),
   budget: z.number().positive().max(100000000),
   currency: z.enum(["INR", "USD", "EUR", "GBP"]),
   people: z.number().int().min(1).max(20),
@@ -21,7 +22,17 @@ export const preferences = z.object({
   interests: z.array(z.enum(interests)).min(1).max(7),
   pace: z.enum(["Relaxed", "Balanced", "Busy"]),
 });
-export type Pref = z.infer<typeof preferences>;
+export type Pref = z.infer<typeof tripInputs>;
+export const preferences = tripInputs.refine((p) => destinationBudget(p) > 0, {
+  path: ["farePerPerson"],
+  message: "Round-trip fares must leave room in the budget for your stay.",
+});
+export function groupFare(p: Pref): number {
+  return (p.farePerPerson ?? 0) * p.people;
+}
+export function destinationBudget(p: Pref): number {
+  return p.budget - groupFare(p);
+}
 const label = z.string().trim().min(1).max(160),
   note = z.string().trim().min(4).max(700),
   cost = z.number().min(0).max(100000000);
@@ -104,6 +115,9 @@ export function breakdown(days: Day[]) {
 }
 export const total = (days: Day[]) =>
   Object.values(breakdown(days)).reduce((a, b) => a + b, 0);
+export function tripTotal(trip: Trip) {
+  return total(trip.plan.days) + groupFare(trip.p);
+}
 export const money = (n: number, currency: string) =>
   new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",

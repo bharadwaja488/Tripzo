@@ -43,9 +43,14 @@ for (const width of [1440, 390])
     await click("Generate My Itinerary");
     await expect(page.locator("form:invalid")).toBeVisible();
     await click("Try an example");
+    await expect(page.getByText("₹17,000 left for your stay")).toBeVisible();
     await snap("plan");
     await click("Generate My Itinerary");
     await expect(page.getByText("Amber Fort", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "₹18,920" })).toBeVisible();
+    await expect(
+      page.getByText("Round-trip fares", { exact: true }),
+    ).toBeVisible();
     await snap("itinerary");
     await click("Day 2");
     await click("Regenerate Day");
@@ -71,9 +76,13 @@ for (const width of [1440, 390])
       page.getByRole("heading", { name: "Winter escape" }),
     ).toBeVisible();
     await page.reload();
-    await page.getByLabel("Search by destination").fill("Paris");
+    await page
+      .getByLabel("Search by starting place or destination")
+      .fill("Paris");
     await expect(page.getByText(/No matching/)).toBeVisible();
-    await page.getByLabel("Search by destination").fill("Jaipur");
+    await page
+      .getByLabel("Search by starting place or destination")
+      .fill("Jaipur");
     await page.getByLabel("Sort by date").selectOption("-1");
     await snap("trips");
     await click("Open trip");

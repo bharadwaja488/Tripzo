@@ -14,7 +14,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { breakdown, money, total, tripSchema, type Trip } from "@/lib/travel";
+import {
+  breakdown,
+  money,
+  groupFare,
+  tripTotal,
+  tripSchema,
+  type Trip,
+} from "@/lib/travel";
 import { covers, economize, sample, photo, cities } from "@/lib/demo";
 import { account, api, saved, cloud } from "@/lib/client";
 const LiveMap = dynamic(() => import("@/components/LiveMap"), { ssr: false });
@@ -82,7 +89,8 @@ export default function Itinerary() {
     );
   const { p, plan, optimized } = trip,
     day = plan.days[index],
-    sum = total(plan.days),
+    fare = groupFare(p),
+    sum = tripTotal(trip),
     fmt = (n: number) => money(n, p.currency);
   const spots = [...day.stops.map((s) => s.name), day.restaurant];
   async function change(t: Trip, reduce: boolean) {
@@ -118,10 +126,13 @@ export default function Itinerary() {
         next.optimized = true;
         msg(
           "Estimated savings " +
-            fmt(sum - total(next.plan.days)) +
+            fmt(sum - tripTotal(next)) +
             ". Review the updated tips below.",
         );
-      } else msg("Day " + (index + 1) + " updated. Save to keep your changes.");
+      } else {
+        if (!t.demo) next.optimized = false;
+        msg("Day " + (index + 1) + " updated. Save to keep your changes.");
+      }
       sessionStorage.setItem("current", JSON.stringify(next));
       set(next);
       mark(0);
@@ -133,8 +144,9 @@ export default function Itinerary() {
   }
   const date = new Date(p.date + "T12:00:00");
   date.setDate(date.getDate() + index);
-  const items = Object.entries(breakdown(plan.days)),
-    colors = ["#0d9488", "#f59e0b", "#5782cd", "#9354b4", "#8496aa"];
+  const items: [string, number][] = Object.entries(breakdown(plan.days)),
+    colors = ["#0d9488", "#f59e0b", "#5782cd", "#9354b4", "#8496aa", "#be5160"];
+  if (fare) items.push(["Round-trip fares", fare]);
   return (
     <main className="wrap inner">
       <div className="banner row">
@@ -314,7 +326,14 @@ export default function Itinerary() {
           </details>
           <section className="panel space-y-3">
             <h3>Estimated expenses</h3>
-            <h2>{fmt(sum)}</h2>
+            <div className="row">
+              <h2>{fmt(sum)}</h2>
+              {p.people > 1 && (
+                <span className="text-sm text-slate-600">
+                  ≈ {fmt(sum / p.people)} per person
+                </span>
+              )}
+            </div>
             <p>
               {fmt(Math.abs(p.budget - sum))}{" "}
               {sum > p.budget ? "over budget" : "remaining"} · {fmt(p.budget)}{" "}
@@ -349,7 +368,9 @@ export default function Itinerary() {
               {optimized ? "Budget optimized" : "Optimize Budget"}
             </button>
             <small>
-              Group estimates only. No live prices or travel to destination.
+              {fare
+                ? `Includes ${fmt(fare / p.people)} per traveler for the round trip. Fares stay fixed when optimizing.`
+                : "Estimates exclude travel to and from the destination."}
             </small>
           </section>
         </aside>

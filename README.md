@@ -1,47 +1,72 @@
-# Tripzo · Pick. Plan. Go.
+# Tripzo · India travel planner
 
-Plan one to seven days across India, compare group costs and keep editable itineraries.
+Plan one to seven days in India, compare estimated costs against a group budget, and change one day without replacing the rest of the itinerary.
 
-[Try the public demo](https://tripzo-pick-plan-go-bn.craftycat4096.chatgpt.site) · No API key or credit card needed. The public site uses sample data and local browser storage. Gemini is optional for self-hosting.
+[Open the live site](https://tripzo-omega.vercel.app) · [Plan a trip](https://tripzo-omega.vercel.app/plan)
+
+**Next.js App Router · React · TypeScript · Gemini API · Zod · Vitest · Vercel**
+
+## Try a three-day trip
+
+1. Open **Plan a Trip** and choose **Try an example**. This fills in Ongole to Jaipur for two people. Select **Demo** for repeatable sample data, or **Gemini AI** for a generated itinerary.
+2. Check the budget before generating. Two round-trip fares of ₹1,500 reserve ₹3,000 and leave ₹17,000 for the stay. The fare is an example supplied by the form. Travelers can enter their own estimate or leave it blank.
+3. Choose **Generate My Itinerary**. Demo mode starts at ₹18,920 including fares. Open **Day 2**, regenerate it, and check that **Day 1** still starts at Amber Fort.
+4. Choose **Optimize Budget**. Compare the revised estimate and the fixed fare line. Then save the trip, reload **My Trips** and search for Ongole.
+
+## How it works
+
+| Part | Implementation |
+| --- | --- |
+| Place search | Two independent state filters and a shared directory of over 160,000 postal records. Search by name or PIN, use aliases such as Bangalore, or type an unlisted place. |
+| Generation | A Next.js route validates preferences and sends a structured JSON request to Gemini. The API key stays on the server. Demo mode uses local sample itineraries. |
+| Response checks | Zod checks the returned shape. Application code verifies destination, currency, duration and the order of daily stops. Regeneration replaces only the selected day. |
+| Cost calculation | TypeScript adds lodging, food, local transport, activity fees and miscellaneous costs. The app adds the group fare once, regardless of trip duration. |
+| Optimization | Gemini receives the estimated cost and spending target. The server recalculates the proposed total and accepts only a reduction. If both attempts fail, the original itinerary stays available. |
+| Saving | The public demo profile saves trips in the current browser. Optional Supabase integration supports email sign-in and owner-scoped database access. |
+
+A lower estimate may still exceed the budget. Tripzo shows the remaining amount or shortfall. Prices, opening hours, routes and availability need independent confirmation. Map links open searches or directions. Destination covers are AI illustrations.
+
+### Code walkthrough
+
+- [Place matching](src/lib/india.ts) handles aliases, regional filters and PIN lookup.
+- [Trip validation and arithmetic](src/lib/travel.ts) define the shared data model and totals used by the form, itinerary and saved trips.
+- [Gemini integration](src/lib/gemini.ts) shares identical in-flight requests within a server instance. Up to two attempts share a 52-second deadline inside the browser’s 60-second limit.
+- [Itinerary screen](src/app/itinerary/page.tsx) handles day changes, cost comparisons and saving.
+- [Tests](tests/unit.test.ts) cover invalid inputs, fare calculations, older trips, postal lookup, malformed model output, quota errors and timeouts. Automated Gemini tests mock the provider.
 
 ## Run locally
 
-Use Node 22 or 24. Run `npm ci`, then `npm run dev` and open http://localhost:3000.
-No credentials are needed for the demo. Select **Plan My Trip → Try an example → Generate My Itinerary**. Change a day, optimize costs, save, continue as demo traveler and open My Trips. Signing out hides the list, but anyone with this browser profile can resume it. Clearing site data deletes demo saves.
+Use Node.js 22 or 24. The demo works without credentials.
 
-## Enable the backend
+```sh
+npm ci
+npm run dev
+```
 
-Copy .env.example to .env.local, configure only the services you need and restart. Never commit credentials. The public demo uses a server-side Worker for Gemini and browser storage for demo trips. It shares the same planning code with the Next.js routes. Configure GEMINI_API_KEY as a runtime secret and redeploy to activate it. Supabase and Places require the Node build. For a Node host such as Vercel set FULL_STACK=1 in the build environment before running `npm run build`, then `npm start` for a local production server. The downloadable project defaults to a Node build without the private host manifest. Keep the public demo keyless to prevent provider charges. Protect any deployment with live API keys and configure provider quotas before exposing it.
+Open [localhost on port 3000](http://localhost:3000). Choose **Demo** for sample plans. A demo profile is shared by anyone using the same browser profile. Clearing site data removes those saves.
 
-- GEMINI_API_KEY enables server-side generation, single-day replacement and optimization. GEMINI_MODEL defaults to gemini-3.5-flash. Check model availability in your account. Errors leave the previous plan intact. Without a key, the planner uses sample conversion rates and illustrative group costs. The India finder supports free entry or postal lookup, plus 111 destinations with named stops. Other days and destinations use flexible map searches. Seven-day plans rotate stops when alternatives run out.
-- Run supabase/migrations/001_tripzo.sql once in a fresh Supabase project. Enable email authentication, set the site URL and allowed redirects, then supply NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (publishable client key only). Each request verifies a bearer token. Postgres enforces ownership with RLS. Demo data is separate.
-- GOOGLE_PLACES_API_KEY enables server-side text searches. Results are candidate matches, not guarantees. Without it, map links open searches. Before enabling live maps review Google Maps Platform display and attribution terms for your region. Use a compatible provider for MapLibre where Google results cannot be displayed on third-party maps. Replace community OSM tiles with a licensed production service at scale.
-- Review quotas and billing before enabling external APIs. No booking prices or live exchange rates. See photos.md for image sources. All destination covers are AI illustrations.
+### Optional services
 
-## Verify Gemini
+Copy `.env.example` to `.env.local` and configure only the services you need. Keep secrets out of Git. Restart the development server after editing variables. For Vercel, use the Next.js preset and redeploy after updating production variables.
 
-1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey). Check your quota and billing settings. Store it as GEMINI_API_KEY in .env.local for development or in the hosting secret settings for a deployed server. Keep it out of client variables, logs and Git.
-2. Restart the server. GET /api/health returns a gemini flag for key presence. Only a successful generation proves the key works.
-3. In Plan a Trip, choose Gemini AI, use the Jaipur example and generate. Check the Gemini itinerary label. Regenerate Day 2 and compare the other days. Optimize Budget accepts a new plan only if its recalculated total is lower.
-4. Demo mode works without any provider call. Tests mock the provider. They verify request structure and response handling independently of a paid account.
+- **Gemini** — Set `GEMINI_API_KEY` on the server. Set `GEMINI_MODEL` to a model supported by your account. The code defaults to `gemini-3.5-flash`. Check provider quotas and billing before use. AI mode sends trip preferences and, for edits, the previous plan to Google. The health endpoint reports key presence. Verify access by generating a plan labeled **Gemini itinerary**.
+- **Supabase** — Run [the migration](supabase/migrations/001_tripzo.sql) in a fresh project, enable email authentication, configure redirects and supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only). The server verifies bearer tokens and Postgres applies row-level security. Verify isolation with two real accounts before relying on cloud saves.
+- **Places** — `GOOGLE_PLACES_API_KEY` enables server-side candidate searches. Review provider display and attribution terms before enabling MapLibre with third-party results. The default map links work without this key.
 
-## Structure
+### Checks
 
-Next.js App Router, strict TypeScript, React Hook Form, Tailwind CSS, Lucide, Motion, Radix Dialog and custom styles. src/app contains routes and screens. src/lib separates schemas, arithmetic, demo data, API clients and server services. MapLibre loads on demand. Costs derive from five categories including the sum of daily stop costs.
+```sh
+npm run check
+npm run lint
+npm test
+npm run build
+```
 
-GET /api/health checks server availability. POST /api/trips/generate takes {p}. POST /api/trips/regenerate-day takes {trip,index} with a zero-based index. POST /api/trips/optimize-budget takes {trip}. GET/POST /api/trips lists or creates. GET/PATCH/DELETE /api/trips/[id] accesses one owner-scoped record. PATCH accepts {title} or a trip. Writes return the refreshed list.
-
-## Verify and extend
-
-Run `npm run lint`, `npm run check`, `npm test`. For browser tests install Chromium with `npx playwright install chromium`, start a credential-free dev server, then run `npm run e2e`. Set BASE_URL for a different origin. Tests use throwaway browser contexts.
-
-Before production, verify two-account isolation with real Supabase sessions, test provider quotas and timeouts, use a shared rate limiter behind a trusted proxy, paginate long lists, and audit accessibility and mobile performance.
-
-**Resume** — Built a responsive Next.js and TypeScript travel planner with structured Gemini integration, programmatic budget calculations, editable daily itineraries, and Supabase authentication and row-level security. Tested itinerary validation and budget logic with Vitest.
+For the Playwright journey, install Chromium with `npx playwright install chromium`, run a credential-free local server, and execute `npm run e2e` in another terminal. The suite targets desktop and mobile widths. Set `BASE_URL` to point to another test instance.
 
 ## India directory
 
-The planner loads public/india.bin on demand. This is gzip-compressed text with locality, district, state index (see src/lib/states.json) and PIN separated by pipes. Adapted from india-pincode 2.5.9 (Deepak Kumar, MIT). Office type suffixes, duplicate rows, unknown states and invalid PIN formats were removed. This is a postal directory, not a census. Some locations may be absent, have historical spellings or share a PIN. The finder accepts manual entries in Indian scripts too. src/lib/india.json holds unverified sightseeing suggestions.
+The planner loads `public/india.bin` on demand. The gzip-compressed text contains locality, district, state index (see `src/lib/states.json`) and PIN separated by pipes. Adapted from india-pincode 2.5.9 (Deepak Kumar, MIT). Office type suffixes, duplicate rows, unknown states and invalid PIN formats were removed. Some places may be absent, use historical spellings or share a PIN. The finder accepts manual entries in Indian scripts too. The sightseeing suggestions in `src/lib/india.json` are illustrative.
 
 Copyright (c) Deepak Kumar
 

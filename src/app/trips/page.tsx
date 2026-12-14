@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { account, cloud, saved } from "@/lib/client";
-import { money, total, type Trip } from "@/lib/travel";
+import { money, tripTotal, type Trip } from "@/lib/travel";
 import { photo } from "@/lib/demo";
 export default function Trips() {
   const [list, set] = useState<Trip[]>(),
@@ -77,7 +77,7 @@ export default function Trips() {
                 <p>
                   {t.p.origin && t.p.origin + " → "}
                   {t.p.destination} · {t.p.date} ·{" "}
-                  {money(total(t.plan.days), t.p.currency)}
+                  {money(tripTotal(t), t.p.currency)}
                 </p>
                 <div className="row">
                   <Link

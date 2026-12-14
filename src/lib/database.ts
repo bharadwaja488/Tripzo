@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { total, tripSchema } from "./travel";
+import { tripTotal, tripSchema } from "./travel";
 import { Failure } from "./server";
 export async function database(req: Request, id?: string) {
   const bearer = req.headers.get("authorization");
@@ -46,7 +46,7 @@ export async function database(req: Request, id?: string) {
           budget: p.budget,
           currency: p.currency,
           preferences: p,
-          estimated_total: total(t.plan.days),
+          estimated_total: tripTotal(t),
           itinerary: t,
         };
       }

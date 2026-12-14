@@ -1,4 +1,12 @@
-import { type Pref, type Day, type Trip, interests, rates, total } from "./travel";
+import {
+  type Pref,
+  type Day,
+  type Trip,
+  interests,
+  rates,
+  total,
+  destinationBudget,
+} from "./travel";
 import { guide } from "./india";
 export const cities = [
   "Bali",
@@ -146,7 +154,7 @@ export function sample(p: Pref, i: number, variant = 0): Day {
 }
 export function demo(p: Pref): Trip {
   const days = Array.from({ length: p.days }, (_, i) => sample(p, i));
-  const optimized = total(days) > p.budget;
+  const optimized = total(days) > destinationBudget(p);
   return {
     p,
     demo: true,
