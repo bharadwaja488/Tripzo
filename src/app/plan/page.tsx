@@ -165,7 +165,7 @@ export default function Planner() {
       </div>
       <div className="columns">
         <form
-          className="panel space-y-5"
+          className="panel planner space-y-5"
           onSubmit={(event) => {
             const button = (event.nativeEvent as SubmitEvent).submitter;
             const useAI = ai && button?.getAttribute("value") !== "demo";
@@ -195,8 +195,8 @@ export default function Planner() {
             }}
           />
           <p className="text-sm">
-            Search anywhere in India or filter each place by state. For an
-            unlisted place, type its name and state.
+            Search by city, town, village or PIN. If a place is missing, type
+            its name and state.
           </p>
           <div className="pair">
             <label>
@@ -212,13 +212,13 @@ export default function Planner() {
               </select>
             </label>
           </div>
-          <div className="pair">
+          <div className="pair budget-pair">
             <div>
               <label htmlFor="group-budget">Group budget</label>
               <div className="flex gap-1">
                 <select
                   className="shrink-0"
-                  style={{ width: 74 }}
+                  style={{ width: 84 }}
                   aria-label="Currency"
                   {...register("currency")}
                 >

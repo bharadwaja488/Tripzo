@@ -664,17 +664,101 @@ i {
     transition: none !important;
   }
 }
-.finder .area-filter {
-  width: 48%;
-  min-height: 36px;
-  margin: 0;
-  padding: 6px 29px 6px 8px;
-  text-overflow: ellipsis;
-  font-size: .875rem;
-  color: var(--teal);
+.area-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: #f0fdfa;
+  border-radius: 10px;
+  color: #06665d;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
-.finder input {
-  padding: 11px 40px;
+.area-filter svg {
+  flex: none;
+}
+/* Let long state names wrap while keeping the native phone picker. */
+.area-filter select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.area-filter:focus-within {
+  outline: 3px solid #f59e0b;
+  outline-offset: 3px;
+}
+.place-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  margin-top: 7px;
+}
+.place-entry > svg,
+.clear-place {
+  position: absolute;
+}
+.place-entry > svg {
+  left: 12px;
+  color: var(--teal);
+  pointer-events: none;
+}
+.clear-place {
+  right: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.place-entry input,
+.place-value {
+  grid-area: 1 / 1;
+  padding: 11px 44px 11px 40px;
+}
+.place-entry input {
+  margin: 0;
+  height: 100%;
+}
+.place-entry input[aria-expanded="false"]:not(:placeholder-shown) {
+  color: transparent;
+  transition: none;
+}
+.place-value {
+  pointer-events: none;
+  position: relative;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.place-value small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-weight: 450;
+}
+@media (max-width: 600px) {
+  .planner .pair {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+  .planner .pair input,
+  .planner .pair select {
+    font-size: 1rem;
+  }
+  .planner .chip {
+    min-height: 44px;
+  }
+}
+@media (max-width: 390px) {
+  .planner .budget-pair {
+    grid-template-columns: 100%;
+    gap: 16px;
+  }
 }
 .suggest {
   position: absolute;
@@ -684,8 +768,9 @@ i {
   border: 1px solid var(--edge);
   border-radius: 14px;
   width: 100%;
-  max-height: 265px;
+  max-height: min(265px, 40dvh);
   overflow: auto;
+  overscroll-behavior: contain;
   top: 100%;
 }
 .suggest button {

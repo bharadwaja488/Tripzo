@@ -245,3 +245,57 @@ test("mobile traveler can choose Ongole by PIN and Bangalore by alias", async ({
     }),
   ).toBeVisible();
 });
+
+test.describe("Small phone planner", () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
+
+  test("keeps the selected route and budget readable and editable by touch", async ({
+    page,
+  }) => {
+    await page.goto("/plan");
+    await page.getByRole("button", { name: "Try an example" }).tap();
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const origin = page.getByRole("combobox", {
+      name: "Starting from",
+      exact: true,
+    });
+    const filter = page.getByLabel("Starting from state or union territory");
+    const clear = page.getByRole("button", { name: "Clear origin" });
+    for (const control of [filter, clear]) {
+      const box = await control.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+    }
+
+    const region = "Dadra and Nagar Haveli and Daman and Diu";
+    await filter.selectOption(region);
+    const regionName = page.locator(".area-filter span").first();
+    await expect(regionName).toHaveText(region);
+    expect(await regionName.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await filter.selectOption("Andhra Pradesh");
+    await origin.fill("523001");
+    await page
+      .getByRole("option", { name: /^Ongole.*Prakasam.*523001/ })
+      .first()
+      .tap();
+    const place = page.locator(".place-value").first();
+    await expect(place).toContainText("Ongole");
+    await expect(place.locator("small")).toHaveText(
+      "Prakasam, Andhra Pradesh 523001",
+    );
+    const budget = page.getByLabel("Group budget");
+    await budget.fill("100000000");
+    expect(await budget.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(
+      130,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await origin.tap();
+    await expect(origin).toHaveAttribute("aria-expanded", "true");
+    await clear.tap();
+    await expect(origin).toHaveValue("");
+    await expect(origin).toBeFocused();
+    await expect(
+      page.getByRole("combobox", { name: "Destination", exact: true }),
+    ).toHaveValue("Jaipur");
+  });
+});

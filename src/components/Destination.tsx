@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Search, X } from "lucide-react";
+import { ChevronDown, MapPin, Search, X } from "lucide-react";
 import states from "@/lib/states.json";
 import { indexDirectory, suggestions } from "@/lib/india";
 export function useDirectory() {
@@ -45,6 +45,7 @@ export default function Destination({
     [index, highlight] = useState(-1);
   const { lookup, failed } = directory;
   const label = field === "origin" ? "Starting from" : "Destination";
+  const [place, ...details] = value.split(", ");
   const options = useMemo(
     () => (open ? suggestions(value, state, lookup, limit) : []),
     [open, value, state, lookup, limit],
@@ -66,27 +67,30 @@ export default function Destination({
     >
       <div className="row">
         <label htmlFor={field}>{label}</label>
-        <select
-          className="area-filter"
-          aria-label={label + " state or union territory"}
-          value={state}
-          onChange={(e) => {
-            setState(e.target.value);
-            highlight(-1);
-            expand(25);
-            change("");
-            show(true);
-            document.getElementById(field)?.focus();
-          }}
-        >
-          <option value="">All India</option>
-          {states.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+        <div className="area-filter">
+          <span aria-hidden>{state || "All India"}</span>
+          <ChevronDown size={16} aria-hidden />
+          <select
+            aria-label={label + " state or union territory"}
+            value={state}
+            onChange={(e) => {
+              setState(e.target.value);
+              highlight(-1);
+              expand(25);
+              change("");
+              show(true);
+              document.getElementById(field)?.focus();
+            }}
+          >
+            <option value="">All India</option>
+            {states.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </div>
       </div>
-      <div className="relative">
-        <Search size={18} className="absolute left-3 top-5 text-teal-700" />
+      <div className="place-entry">
+        {value && !open ? <MapPin size={18} /> : <Search size={18} />}
         <input
           id={field}
           role="combobox"
@@ -99,8 +103,9 @@ export default function Destination({
           minLength={2}
           maxLength={120}
           autoComplete="off"
-          placeholder="City, town, village or PIN"
+          placeholder="City, town or PIN"
           onFocus={() => show(true)}
+          onClick={() => show(true)}
           onChange={(e) => {
             expand(25);
             change(e.target.value);
@@ -142,12 +147,19 @@ export default function Destination({
             }
           }}
         />
+        {value && !open && (
+          <span className="place-value" aria-hidden>
+            {place}
+            {details.length > 0 && <small>{details.join(", ")}</small>}
+          </span>
+        )}
         {value && (
           <button
             type="button"
             aria-label={"Clear " + field}
-            className="absolute right-3 top-5"
+            className="clear-place"
             onClick={() => {
+              show(true);
               highlight(-1);
               expand(25);
               change("");
@@ -178,10 +190,14 @@ export default function Destination({
                 key={o.value}
                 type="button"
                 role="option"
+                tabIndex={-1}
                 id={field + "-" + i}
                 aria-selected={index === i}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(o.value)}
+                onClick={(e) => {
+                  choose(o.value);
+                  if (e.detail > 0) document.getElementById(field)?.blur();
+                }
               >
                 <MapPin size={17} />
                 <span>
