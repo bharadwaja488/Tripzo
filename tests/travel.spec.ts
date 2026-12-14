@@ -68,10 +68,13 @@ for (const width of [1440, 390])
     await click("Save Trip");
     await click("Continue as demo traveler");
     await expect(page.getByText(/Saved to My Trips/)).toBeVisible();
-    await page.locator("main").getByText("My Trips").click();
-    await click("Upcoming");
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "My Trips", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Upcoming" }).click();
     await expect(page.getByRole("article")).toHaveCount(1);
-    await click("Past");
+    await page.getByRole("button", { name: "Past" }).click();
     await expect(page.getByRole("article")).toHaveCount(0);
     await click("Clear filters");
     await expect(page.getByRole("article")).toHaveCount(1);
@@ -95,7 +98,10 @@ for (const width of [1440, 390])
     await expect(
       page.getByRole("heading", { name: "Winter escape" }),
     ).toBeVisible();
-    await page.locator("main").getByText("My Trips").click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "My Trips", exact: true })
+      .click();
     await click("Delete");
     await click("Confirm delete");
     await expect(page.getByText(/No trips saved/)).toBeVisible();
