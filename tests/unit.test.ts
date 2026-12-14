@@ -64,7 +64,7 @@ test("protected route", async () => {
 test("Gemini response, selective regeneration and quota", async () => {
   vi.stubEnv("GEMINI_API_KEY", "mock");
   const trip = demo(p),
-    replacement = { ...trip.plan, duration: 1, days: [sample(p, 1, 2)] };
+    replacement = sample(p, 1, 2);
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(
@@ -79,9 +79,19 @@ test("Gemini response, selective regeneration and quota", async () => {
   try {
     const signal = new AbortController().signal;
     const out = await generate("regenerate-day", { trip, index: 1 }, signal);
+    const sent = JSON.parse(fetch.mock.calls[0][1].body);
+    const payload = JSON.parse(sent.contents[0].parts[0].text);
+    expect(payload.avoid).toHaveLength(9);
+    expect(payload).not.toHaveProperty("trip");
+    expect(sent.generationConfig.responseJsonSchema.properties).toHaveProperty(
+      "stops",
+    );
+    expect(
+      sent.generationConfig.responseJsonSchema.properties,
+    ).not.toHaveProperty("Accommodation");
     expect(out.plan.days[0]).toEqual(trip.plan.days[0]);
     expect(out.plan.days[1]).toEqual({
-      ...replacement.days[0],
+      ...replacement,
       Accommodation: trip.plan.days[1].Accommodation,
     });
     expect(out.plan.days[2]).toEqual(trip.plan.days[2]);
@@ -499,11 +509,10 @@ test("regeneration rejects a reshuffle and a duplicate from an unchanged day", a
   day.stops.forEach((s, i) => (s.name = reversed[i]));
   const other = sample(p, 1, 2);
   other.stops[1].name = "AMBER-FORT";
-  const replacement = { ...trip.plan, duration: 1 };
   const mock = vi
     .fn()
-    .mockResolvedValueOnce(answer({ ...replacement, days: [day] }))
-    .mockResolvedValueOnce(answer({ ...replacement, days: [other] }));
+    .mockResolvedValueOnce(answer(day))
+    .mockResolvedValueOnce(answer(other));
   vi.stubGlobal("fetch", mock);
   try {
     await expect(
@@ -517,6 +526,38 @@ test("regeneration rejects a reshuffle and a duplicate from an unchanged day", a
     expect(mock).toHaveBeenCalledTimes(2);
     expect(trip).toEqual(demo(p));
   } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("a stalled day edit retries once under the shared deadline", async () => {
+  const first = new AbortController(),
+    overall = new AbortController();
+  const timer = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockImplementation((ms) => (ms === 18000 ? first.signal : overall.signal));
+  const trip = demo(p);
+  const mock = vi
+    .fn()
+    .mockImplementationOnce(async (_url, { signal }) => {
+      first.abort(new DOMException("stalled", "TimeoutError"));
+      signal.throwIfAborted();
+    })
+    .mockResolvedValueOnce(answer(sample(p, 2, 1)));
+  vi.stubGlobal("fetch", mock);
+  try {
+    const result = await generate(
+      "regenerate-day",
+      { trip, index: 2 },
+      new AbortController().signal,
+      env,
+    );
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(result.plan.days[2].stops[0].name).toBe("Jaigarh Fort");
+    expect(result.plan.days[2].Accommodation).toBe(0);
+    expect(result.plan.days.slice(0, 2)).toEqual(trip.plan.days.slice(0, 2));
+  } finally {
+    timer.mockRestore();
     vi.unstubAllGlobals();
   }
 });

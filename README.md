@@ -35,7 +35,7 @@ A lower estimate may still exceed the budget. Tripzo shows the remaining amount 
 
 - [Place matching](src/lib/india.ts) handles aliases, regional filters and PIN lookup.
 - [Trip validation and arithmetic](src/lib/travel.ts) define the shared data model and totals used by the form, itinerary and saved trips.
-- [Gemini integration](src/lib/gemini.ts) shares identical in-flight requests within a server instance. Up to two attempts share a 52-second deadline inside the browser’s 60-second limit.
+- [Gemini integration](src/lib/gemini.ts) shares identical in-flight requests within a server instance. Up to two attempts share a 52-second deadline inside the browser’s 60-second limit. A single-day edit sends the relevant preferences and existing stop names to Gemini and requests just one day. If the first request stalls for 18 seconds, Tripzo can retry within the same overall deadline.
 - [Itinerary screen](src/app/itinerary/page.tsx) handles day changes, cost comparisons and saving.
 - [Tests](tests/unit.test.ts) cover invalid inputs, fare calculations, older trips, postal lookup, malformed model output, quota errors and timeouts. Automated Gemini tests mock the provider.
 
@@ -54,7 +54,7 @@ Open [localhost on port 3000](http://localhost:3000). Choose **Demo** for sample
 
 Copy `.env.example` to `.env.local` and configure only the services you need. Keep secrets out of Git. Restart the development server after editing variables. For Vercel, use the Next.js preset and redeploy after updating production variables.
 
-- **Gemini** — Set `GEMINI_API_KEY` on the server. Set `GEMINI_MODEL` to a model supported by your account. The code defaults to `gemini-3.5-flash`. Check provider quotas and billing before use. AI mode sends trip preferences and, for edits, the previous plan to Google. The health endpoint reports key presence. Verify access by generating a plan labeled **Gemini itinerary**.
+- **Gemini** — Set `GEMINI_API_KEY` on the server. Set `GEMINI_MODEL` to a model supported by your account. The code defaults to `gemini-3.5-flash`. Check provider quotas and billing before use. AI mode sends preferences to Google. Day changes include existing stop names, and budget optimization includes the prior itinerary. The health endpoint reports key presence. Verify access by generating a plan labeled **Gemini itinerary**.
 - **Supabase** — Run [the migration](supabase/migrations/001_tripzo.sql) in a fresh project, enable email authentication, configure redirects and supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only). The server verifies bearer tokens and Postgres applies row-level security. Set the Supabase site URL to your deployment origin and allow the exact redirect URLs `https://tripzo-omega.vercel.app/trips` (confirmation) and `https://tripzo-omega.vercel.app/login` (password reset), adjusting the origin for other deployments. Open email links in the browser that requested them for PKCE. Never expose a service-role key.
 - **Places** — `GOOGLE_PLACES_API_KEY` enables server-side candidate searches. Review provider display and attribution terms before enabling MapLibre with third-party results. The default map links work without this key.
 
