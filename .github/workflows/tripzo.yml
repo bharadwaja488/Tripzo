@@ -35,3 +35,38 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000/api/health
           npm run e2e
+
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      FULL_STACK: "1"
+      BASE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Start temporary Supabase Auth, PostgreSQL and REST
+        run: |
+          npx --yes supabase@2 init
+          npx --yes supabase@2 start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+          key=$(npx --yes supabase@2 status -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')
+          test -n "$key"
+          echo "::add-mask::$key"
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$key" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Test signup, saved trips and account isolation
+        run: |
+          npm start &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS "$BASE_URL/api/health"
+          npx playwright test tests/accounts.spec.ts

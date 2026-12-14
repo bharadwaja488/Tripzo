@@ -59,7 +59,9 @@ Copy `.env.example` to `.env.local` and configure only the services you need. Ke
 2. Sign out, use a separate test account and check that the first trip is absent. Confirm that the second account sees no row when requesting the first account’s trip ID through the trip API.
 3. Return to the first account and verify the trip is unchanged. Test **Forgot password?** and sign in with the new password.
 
-Unit tests use simulated Supabase HTTP responses to verify the server’s owner filters and insert results. They cannot verify a hosted database’s row-level security policies or email delivery.
+[Tripzo checks](https://github.com/bharadwaja488/Tripzo/actions/workflows/tripzo.yml) runs two jobs on pushes to main. The first checks types, lint, unit tests and desktop and mobile demo journeys. The second starts a temporary Supabase instance on the runner and applies the SQL migration. It uses no hosted account, production credentials or Gemini quota.
+
+The [account test](tests/accounts.spec.ts) registers a traveler, saves and renames a trip, and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. Hosted email delivery, password recovery and production configuration require separate checks.
 
 ### Checks
 
