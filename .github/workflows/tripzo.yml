@@ -56,6 +56,8 @@ jobs:
       - name: Start temporary Supabase Auth, PostgreSQL and REST
         run: |
           npx --yes supabase@2 init
+          sed -i '/^\[auth.email\]$/,/^\[/s/^enable_confirmations = false/enable_confirmations = true/' supabase/config.toml
+          sed -i 's|^additional_redirect_urls = .*|additional_redirect_urls = ["http://127.0.0.1:3000/trips", "http://127.0.0.1:3000/login"]|' supabase/config.toml
           npx --yes supabase@2 start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
           key=$(npx --yes supabase@2 status -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')
           test -n "$key"
@@ -63,7 +65,7 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$key" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Test signup, saved trips and account isolation
+      - name: Test email confirmation, recovery, saved trips and account isolation
         run: |
           npm start &
           server=$!

@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 const titles = {
   login: "Sign in to Tripzo",
   signup: "Create account",
+  confirm: "Confirm your email",
   forgot: "Reset your password",
   reset: "Choose a new password",
 };
@@ -12,9 +13,11 @@ type Mode = keyof typeof titles;
 
 export default function Login() {
   const [mode, setMode] = useState<Mode>("login"),
+    [confirmationEmail, setConfirmationEmail] = useState(""),
     [message, msg] = useState(""),
     [busy, setBusy] = useState(false);
   const signup = mode === "signup";
+  const confirming = mode === "confirm";
   const forgot = mode === "forgot";
   const reset = mode === "reset";
 
@@ -28,18 +31,17 @@ export default function Login() {
     let active = true;
     let unsubscribe: (() => void) | undefined;
     const params = new URLSearchParams(location.search);
-    if (
-      params.has("error") ||
-      params.has("code") ||
-      location.hash.includes("error=")
-    ) {
+    const recoveryLink = params.has("code");
+    if (params.has("error") || location.hash.includes("error=")) {
       msg("If this link has expired, request a new one in the same browser.");
     }
     auth()
       .then(({ auth: client }) => {
         if (!active) return;
-        const { data } = client.onAuthStateChange((event) => {
-          if (event === "PASSWORD_RECOVERY") switchMode("reset");
+        const { data } = client.onAuthStateChange((event, session) => {
+          if (recoveryLink && event === "PASSWORD_RECOVERY") switchMode("reset");
+          if (recoveryLink && event === "INITIAL_SESSION" && !session)
+            msg("Request a new reset link and open it in this browser.");
           if (event === "SIGNED_OUT") switchMode("login");
         });
         unsubscribe = () => data.subscription.unsubscribe();
@@ -73,6 +75,17 @@ export default function Login() {
     msg("");
     try {
       const client = (await auth()).auth;
+      if (confirming) {
+        const { data } = await client.getSession();
+        const user = data.session?.user;
+        if (
+          !user?.email_confirmed_at ||
+          user.email?.toLowerCase() !== confirmationEmail.toLowerCase()
+        ) {
+          msg("Open the confirmation link in this browser or sign in manually.");
+        } else finish();
+        return;
+      }
       if (forgot) {
         const { error } = await client.resetPasswordForEmail(email, {
           redirectTo: location.origin + "/login",
@@ -102,10 +115,8 @@ export default function Login() {
         : await client.signInWithPassword({ email, password });
       if (error) msg(error.message);
       else if (!data.session) {
-        setMode("login");
-        msg(
-          "Confirm your email in this browser, then sign in here to continue.",
-        );
+        setConfirmationEmail(email);
+        switchMode("confirm");
       } else finish();
     } catch {
       msg("Connection failed. Please retry.");
@@ -148,7 +159,14 @@ export default function Login() {
                 />
               </label>
             )}
-            {!reset && (
+            {confirming && (
+              <p>
+                Open the link sent to <strong>{confirmationEmail}</strong> in
+                this browser. Return to this tab and choose Continue to finish
+                signing in and save any pending trip.
+              </p>
+            )}
+            {!reset && !confirming && (
               <label>
                 Email
                 <input
@@ -159,7 +177,7 @@ export default function Login() {
                 />
               </label>
             )}
-            {!forgot && (
+            {!forgot && !confirming && (
               <label>
                 {reset ? "New password" : "Password"}
                 <input
@@ -190,13 +208,15 @@ export default function Login() {
             <button disabled={busy} className="primary w-full">
               {busy
                 ? "Please wait…"
-                : signup
-                  ? "Register"
-                  : forgot
-                    ? "Send reset link"
-                    : reset
-                      ? "Update password"
-                      : "Sign in"}
+                : confirming
+                  ? "Continue"
+                  : signup
+                    ? "Register"
+                    : forgot
+                      ? "Send reset link"
+                      : reset
+                        ? "Update password"
+                        : "Sign in"}
             </button>
             {!reset && (
               <div className="row">

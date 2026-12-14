@@ -61,13 +61,13 @@ Copy `.env.example` to `.env.local` and configure only the services you need. Ke
 
 ### Verify cloud accounts
 
-1. Sign up with a test email, confirm it and save an itinerary. Reload My Trips. Verify that renaming and saving edits update the same record.
+1. Create a trip as a guest, choose **Save Trip**, then register. If confirmation is required, open the email link in a second tab of the same browser. Return to the original tab and press **Continue**. Check that My Trips contains one copy. Reload and verify that renaming and saving edits update the same record.
 2. Sign out, use a separate test account and check that the first trip is absent. Confirm that the second account sees no row when requesting the first account’s trip ID through the trip API.
 3. Return to the first account and verify the trip is unchanged. Test **Forgot password?** and sign in with the new password.
 
 [Tripzo checks](https://github.com/bharadwaja488/Tripzo/actions/workflows/tripzo.yml) runs two jobs on pushes to main. The first checks types, lint, unit tests and desktop and mobile demo journeys. The second starts a temporary Supabase instance on the runner and applies the SQL migration. It uses no hosted account, production credentials or Gemini quota.
 
-The [account test](tests/accounts.spec.ts) registers a traveler, saves and renames a trip, and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. Hosted email delivery, password recovery and production configuration require separate checks.
+The [account tests](tests/accounts.spec.ts) use the local Mailpit inbox with email confirmation enabled. A traveler registers while saving a trip, opens the link in a second tab, returns to save, renames the trip and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. A separate test opens a password reset email, checks the password confirmation field and signs back in with the new password. Hosted email delivery and production configuration still need separate checks.
 
 ### Checks
 

@@ -1,12 +1,39 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 
-test("account saves survive sign-out and stay private to their owner", async ({
-  page,
-  request,
-  baseURL,
-}) => {
+// Use the Supabase CLI's temporary Mailpit inbox. No real email is sent.
+async function emailLink(
+  request: APIRequestContext,
+  email: string,
+  type: "signup" | "recovery",
+) {
+  const inbox = "http://127.0.0.1:54324/api/v1";
+  let link = "";
+  await expect.poll(async () => {
+    const { messages } = await (await request.get(inbox + "/messages")).json();
+    for (const mail of messages) {
+      if (mail.To[0]?.Address !== email) continue;
+      const response = await request.get(inbox + "/message/" + mail.ID);
+      const html: string = (await response.json()).HTML;
+      const href = html.match(/href="([^"]+)"/i)?.[1];
+      if (!href) continue;
+      const url = new URL(href.replaceAll("&amp;", "&"));
+      if (
+        url.origin === "http://127.0.0.1:54321" &&
+        url.pathname === "/auth/v1/verify" &&
+        url.searchParams.get("type") === type
+      ) {
+        link = url.href;
+        return true;
+      }
+    }
+    return false;
+  }, { message: "Waiting for local " + type + " mail" }).toBe(true);
+  return link;
+}
+
+test.beforeEach(({ baseURL }) => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   test.skip(!url || !key, "Start a local Supabase instance for this test.");
@@ -17,7 +44,30 @@ test("account saves survive sign-out and stay private to their owner", async ({
   ) {
     throw Error("Run the account test against the local test stack only.");
   }
+});
 
+async function confirmedUser(request: APIRequestContext) {
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const credentials = {
+    email: randomUUID() + "@example.com",
+    password: randomUUID() + "Aa1!",
+  };
+  const signup = await client.auth.signUp(credentials);
+  expect(signup.error).toBeNull();
+  const link = await emailLink(request, credentials.email, "signup");
+  await request.get(link, { maxRedirects: 0 });
+  return { client, credentials };
+}
+
+test("account saves survive sign-out and stay private to their owner", async ({
+  page,
+  request,
+  baseURL,
+}) => {
   const owner = {
     email: randomUUID() + "@example.com",
     password: randomUUID() + "Aa1!",
@@ -34,10 +84,20 @@ test("account saves survive sign-out and stay private to their owner", async ({
   await page.getByLabel("Email").fill(owner.email);
   await page.getByLabel("Password", { exact: true }).fill(owner.password);
   await page.getByLabel("Confirm password").fill(owner.password);
+  await button("Register").click();
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await button("Continue").click();
+  await expect(page.getByRole("status")).toContainText("Open the confirmation link");
+
+  const confirmation = await page.context().newPage();
+  await confirmation.goto(await emailLink(request, owner.email, "signup"));
+  await expect(confirmation.getByText("Saved to your account")).toBeVisible();
+  await confirmation.close();
+  await page.bringToFront();
   const saving = page.waitForResponse(
     (r) => r.url().endsWith("/api/trips") && r.request().method() === "POST",
   );
-  await button("Register").click();
+  await button("Continue").click();
   const saved = await saving;
   expect(saved.status()).toBe(200);
   const [{ id }] = await saved.json();
@@ -58,15 +118,10 @@ test("account saves survive sign-out and stay private to their owner", async ({
   // Check both layers independently. API filters alone could hide a broken SQL policy.
   const path = "/api/trips/" + id;
   expect((await request.get(path)).status()).toBe(401);
-  const second = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await second.auth.signUp({
-    email: randomUUID() + "@example.com",
-    password: randomUUID() + "Aa1!",
-  });
+  const { client: second, credentials } = await confirmedUser(request);
+  const { data, error } = await second.auth.signInWithPassword(credentials);
   expect(error).toBeNull();
-  if (!data.session) throw Error("Local sign-up must issue a session.");
+  if (!data.session) throw Error("Local sign-in must issue a session.");
   const headers = { Authorization: "Bearer " + data.session.access_token };
   expect((await request.get(path, { headers })).status()).toBe(404);
   expect(
@@ -104,4 +159,36 @@ test("account saves survive sign-out and stay private to their owner", async ({
   await button("Delete").click();
   await button("Confirm delete").click();
   await expect(page.getByText(/No trips saved/)).toBeVisible();
+});
+
+test("a recovery email lets the traveler set a new password and sign in", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const { credentials } = await confirmedUser(request);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/login");
+  await button("Forgot password?").click();
+  await page.getByLabel("Email").fill(credentials.email);
+  await button("Send reset link").click();
+  await expect(page.getByRole("status")).toContainText("open the reset link");
+  await page.goto(await emailLink(request, credentials.email, "recovery"));
+  await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  const password = randomUUID() + "Aa1!";
+  await page.getByLabel("New password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password + "x");
+  await button("Update password").click();
+  await expect(page.getByRole("status")).toHaveText("The passwords do not match.");
+  await page.getByLabel("Confirm password").fill(password);
+  await button("Update password").click();
+  await expect(page.getByText("Saved to your account")).toBeVisible();
+  await button("Sign out").click();
+  await expect(page).toHaveURL(baseURL + "/");
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(credentials.email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await button("Sign in").click();
+  await expect(page.getByText("Saved to your account")).toBeVisible();
 });
