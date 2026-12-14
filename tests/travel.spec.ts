@@ -208,3 +208,40 @@ test("a Gemini failure offers an explicit demo with the original preferences", a
   await expect(page.getByRole("heading", { name: "₹19,320" })).toBeVisible();
   expect(attempts).toBe(1);
 });
+
+test("mobile traveler can choose Ongole by PIN and Bangalore by alias", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Try an example" }).click();
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  const combo = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  await combo("Starting from state or union territory").selectOption(
+    "Andhra Pradesh",
+  );
+  const origin = combo("Starting from");
+  await origin.fill("523001");
+  await page
+    .getByRole("option", { name: /^Ongole.*Prakasam.*523001/ })
+    .first()
+    .click();
+  await expect(origin).toHaveValue("Ongole, Prakasam, Andhra Pradesh 523001");
+  await combo("Destination state or union territory").selectOption("Karnataka");
+  const destination = combo("Destination");
+  await destination.fill("Bangalore");
+  await expect(
+    page.getByRole("option", { name: /Bengaluru.*Karnataka/ }).first(),
+  ).toBeVisible();
+  await destination.press("ArrowDown");
+  await destination.press("Enter");
+  await expect(destination).toHaveValue("Bengaluru");
+  await expect(origin).toHaveValue("Ongole, Prakasam, Andhra Pradesh 523001");
+  await page.getByRole("button", { name: "Generate My Itinerary" }).click();
+  await expect(
+    page.getByRole("link", {
+      name: /Directions from Ongole, Prakasam, Andhra Pradesh 523001 to Bengaluru/,
+    }),
+  ).toBeVisible();
+});

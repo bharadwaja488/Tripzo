@@ -62,10 +62,27 @@ export function resolvePlace(value: string, state: string) {
   return raw + ", " + state;
 }
 
+// Keep the original order within each prefix so scrolling stays predictable.
+export function indexDirectory(rows: string[]) {
+  const names = new Map<string, string[]>();
+  const pins = new Map<string, string[]>();
+  function add(index: Map<string, string[]>, key: string, row: string) {
+    const bucket = index.get(key);
+    if (bucket) bucket.push(row);
+    else index.set(key, [row]);
+  }
+  for (const row of rows) {
+    add(names, row.slice(0, 2).toLowerCase(), row);
+    add(pins, row.slice(-6, -4), row);
+  }
+  return (query: string, pin: boolean) =>
+    query.length < 2 ? rows : (pin ? pins : names).get(query.slice(0, 2)) ?? [];
+}
+
 export function suggestions(
   query: string,
   state: string,
-  rows: string[],
+  lookup: ReturnType<typeof indexDirectory> | undefined,
   limit = 25,
 ) {
   const [q, ...parts] = query
@@ -96,7 +113,9 @@ export function suggestions(
   const exact: typeof options = [],
     other: typeof options = [];
   const pin = /^\d+$/.test(q);
-  for (const row of rows) {
+  for (const row of lookup?.(q, pin) ?? []) {
+    // An exact town name can occur after a full page of longer names.
+    if (other.length >= limit && row[q.length] !== "|") continue;
     if (pin ? !row.slice(-6).startsWith(q) : !row.toLowerCase().startsWith(q))
       continue;
     const [name, district, code, postal] = row.split("|");
@@ -120,7 +139,8 @@ export function suggestions(
       region: [district, region, postal].filter(Boolean).join(" · "),
       value,
     });
-    if (exact.length + other.length >= limit) break;
+    if (exact.length >= limit || ((pin || q.length < 2) && other.length >= limit))
+      break;
   }
   return [
     ...options.filter((o) => o.name === city),

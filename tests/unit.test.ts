@@ -12,7 +12,7 @@ import {
 import { cities, demo, economize, sample } from "../src/lib/demo";
 import { generate } from "../src/lib/gemini";
 import { database } from "../src/lib/database";
-import { endpoint } from "../src/lib/server";
+import { endpoint, readJson } from "../src/lib/server";
 const p = preferences.parse({
   destination: "Jaipur",
   date: "2030-01-02",
@@ -140,7 +140,13 @@ test("API fails closed without provider keys", async () => {
     vi.unstubAllEnvs();
   }
 });
-import { guides, canonical, suggestions, resolvePlace } from "../src/lib/india";
+import {
+  guides,
+  canonical,
+  indexDirectory,
+  suggestions,
+  resolvePlace,
+} from "../src/lib/india";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 test("India guides and flexible fallback", () => {
@@ -161,10 +167,16 @@ test("PIN and state search using bundled records", () => {
     .toString()
     .trim()
     .split("\n");
+  const lookup = indexDirectory(rows);
   expect(rows.length).toBeGreaterThan(160000);
-  expect(suggestions("500001", "Telangana", rows).length).toBeGreaterThan(0);
-  expect(suggestions("500001", "Kerala", rows)).toHaveLength(0);
-  expect(suggestions("tirup", "Andhra Pradesh", rows)[0].name).toBe("Tirupati");
+  const byName = lookup("ongole", false);
+  const byPin = lookup("523001", true);
+  expect(byName.length).toBeLessThan(rows.length / 10);
+  expect(byPin.length).toBeLessThan(rows.length / 10);
+  console.log("Directory candidates", rows.length, byName.length, byPin.length);
+  expect(suggestions("500001", "Telangana", lookup).length).toBeGreaterThan(0);
+  expect(suggestions("500001", "Kerala", lookup)).toHaveLength(0);
+  expect(suggestions("tirup", "Andhra Pradesh", lookup)[0].name).toBe("Tirupati");
 });
 
 test("independent searches from Ongole to Bangalore and smaller towns", () => {
@@ -172,23 +184,24 @@ test("independent searches from Ongole to Bangalore and smaller towns", () => {
     .toString()
     .trim()
     .split("\n");
-  const start = suggestions("Ongole", "Andhra Pradesh", rows)[0];
+  const lookup = indexDirectory(rows);
+  const start = suggestions("Ongole", "Andhra Pradesh", lookup)[0];
   expect(start.value).toContain("Ongole, Prakasam, Andhra Pradesh 523001");
   expect(resolvePlace(start.value, "Andhra Pradesh")).toBe(start.value);
-  expect(suggestions("523001", "", rows).some((o) => o.name === "Ongole")).toBe(
+  expect(suggestions("523001", "", lookup).some((o) => o.name === "Ongole")).toBe(
     true,
   );
-  expect(suggestions("Bangalore", "", rows)[0]).toMatchObject({
+  expect(suggestions("Bangalore", "", lookup)[0]).toMatchObject({
     name: "Bengaluru",
     region: "Karnataka",
   });
   expect(resolvePlace("Bangalore, Karnataka", "")).toBe("Bengaluru");
   expect(resolvePlace("Bangalore", "Andhra Pradesh")).toBe("");
-  expect(suggestions("Chirala", "Andhra Pradesh", rows)[0].value).toContain(
+  expect(suggestions("Chirala", "Andhra Pradesh", lookup)[0].value).toContain(
     "Bapatla",
   );
-  expect(suggestions("Chirala, Jammu", "", rows)[0].value).toContain("Doda");
-  expect(suggestions("a", "Andhra Pradesh", rows, 50)).toHaveLength(50);
+  expect(suggestions("Chirala, Jammu", "", lookup)[0].value).toContain("Doda");
+  expect(suggestions("a", "Andhra Pradesh", lookup, 50)).toHaveLength(50);
   expect(resolvePlace("My village", "Andhra Pradesh")).toBe(
     "My village, Andhra Pradesh",
   );
@@ -196,6 +209,18 @@ test("independent searches from Ongole to Bangalore and smaller towns", () => {
   const trip = demo({ ...p, origin: start.value, destination: "Bengaluru" });
   expect(tripSchema.parse(trip).p.origin).toBe(start.value);
   expect(tripSchema.parse(demo(p)).p.origin).toBeUndefined();
+});
+
+test("exact towns outrank a full page of prefix matches", () => {
+  const lookup = indexDirectory([
+    "Ongole East|Prakasam|1|523001",
+    "Ongole West|Prakasam|1|523002",
+    "Ongole|Prakasam|1|523001",
+  ]);
+  const result = suggestions("oNgOlE", "", lookup, 2);
+  expect(result.map((o) => o.name)).toEqual(["Ongole", "Ongole East"]);
+  expect(suggestions("52", "", lookup)).toHaveLength(3);
+  expect(suggestions("523002", "", lookup)[0].name).toBe("Ongole West");
 });
 
 import { health, planning } from "../src/lib/planning";
@@ -216,6 +241,56 @@ function answer(plan: unknown) {
     candidates: [{ content: { parts: [{ text: JSON.stringify(plan) }] } }],
   });
 }
+test("JSON size is counted in UTF-8 bytes with no declared length", async () => {
+  const body = JSON.stringify({ origin: "ఒ".repeat(50000) });
+  const req = new Request("https://example.org/api/trips/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+  });
+  expect(req.headers.has("content-length")).toBe(false);
+  const result = await planning(req, "generate", env);
+  expect(result.status).toBe(413);
+  expect(result.headers.get("cache-control")).toBe("private, no-store");
+});
+
+test("JSON accepts the byte limit and decodes a split Telugu character", async () => {
+  const text = "ఒ" + "a".repeat(149995);
+  const bytes = new TextEncoder().encode(JSON.stringify(text));
+  expect(bytes.byteLength).toBe(150000);
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, 2));
+      controller.enqueue(bytes.slice(2));
+      controller.close();
+    },
+  });
+  const init = {
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+    body: stream,
+    duplex: "half",
+  };
+  const req = new Request("https://example.org/api/trips", init);
+  expect((await readJson(req)) === text).toBe(true);
+});
+
+test("trip APIs reject malformed JSON and unsupported content types", async () => {
+  for (const [type, status] of [
+    ["application/json", 400],
+    ["text/plain", 415],
+  ] as const) {
+    const req = new Request("https://example.org/api/trips/generate", {
+      method: "POST",
+      headers: { "Content-Type": type },
+      body: "{",
+    });
+    const response = await planning(req, "generate", env);
+    expect(response.status).toBe(status);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  }
+});
+
 test("health exposes configuration status only", async () => {
   expect(await health(env).json()).toEqual({ ok: true, gemini: true });
   expect(await health({}).json()).toEqual({ ok: true, gemini: false });

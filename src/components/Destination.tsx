@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MapPin, Search, X } from "lucide-react";
 import states from "@/lib/states.json";
-import { suggestions } from "@/lib/india";
+import { indexDirectory, suggestions } from "@/lib/india";
 export function useDirectory() {
-  const [rows, load] = useState<string[]>([]);
+  const [lookup, load] = useState<ReturnType<typeof indexDirectory>>();
   const [failed, fail] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -11,14 +11,18 @@ export function useDirectory() {
       .then(async (r) => {
         if (!r.ok || !r.body) throw Error();
         const stream = r.body.pipeThrough(new DecompressionStream("gzip"));
-        load((await new Response(stream).text()).trim().split("\n"));
+        const rows = (await new Response(stream).text()).trim().split("\n");
+        if (!controller.signal.aborted) {
+          const index = indexDirectory(rows);
+          load(() => index);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) fail(true);
       });
     return () => controller.abort();
   }, []);
-  return { rows, failed };
+  return { lookup, failed };
 }
 
 export default function Destination({
@@ -38,18 +42,13 @@ export default function Destination({
 }) {
   const [open, show] = useState(false),
     [limit, expand] = useState(25),
-    [options, list] = useState<ReturnType<typeof suggestions>>([]),
     [index, highlight] = useState(-1);
-  const { rows, failed } = directory;
+  const { lookup, failed } = directory;
   const label = field === "origin" ? "Starting from" : "Destination";
-  useEffect(() => {
-    if (!open) return;
-    const id = setTimeout(() => {
-      list(suggestions(value, state, rows, limit));
-      highlight(-1);
-    }, 100);
-    return () => clearTimeout(id);
-  }, [open, value, state, rows, limit]);
+  const options = useMemo(
+    () => (open ? suggestions(value, state, lookup, limit) : []),
+    [open, value, state, lookup, limit],
+  );
   function choose(s: string) {
     change(s);
     show(false);
@@ -59,7 +58,10 @@ export default function Destination({
     <div
       className="finder"
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) show(false);
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          show(false);
+          highlight(-1);
+        }
       }}
     >
       <div className="row">
@@ -70,7 +72,7 @@ export default function Destination({
           value={state}
           onChange={(e) => {
             setState(e.target.value);
-            list([]);
+            highlight(-1);
             expand(25);
             change("");
             show(true);
@@ -91,7 +93,7 @@ export default function Destination({
           aria-expanded={open}
           aria-controls={field + "-results"}
           aria-autocomplete="list"
-          aria-activedescendant={index >= 0 ? field + "-" + index : undefined}
+          aria-activedescendant={options[index] ? field + "-" + index : undefined}
           value={value}
           required={field === "destination"}
           minLength={2}
@@ -100,7 +102,6 @@ export default function Destination({
           placeholder="City, town, village or PIN"
           onFocus={() => show(true)}
           onChange={(e) => {
-            list([]);
             expand(25);
             change(e.target.value);
             show(true);
@@ -108,6 +109,7 @@ export default function Destination({
           }}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
+              highlight(-1);
               show(false);
               return;
             }
@@ -122,6 +124,10 @@ export default function Destination({
             if (["ArrowDown", "ArrowUp"].includes(e.key)) {
               e.preventDefault();
               show(true);
+              if (!options.length) {
+                highlight(open ? -1 : 0);
+                return;
+              }
               const next = Math.max(
                 0,
                 Math.min(
@@ -142,7 +148,7 @@ export default function Destination({
             aria-label={"Clear " + field}
             className="absolute right-3 top-5"
             onClick={() => {
-              list([]);
+              highlight(-1);
               expand(25);
               change("");
               document.getElementById(field)?.focus();
@@ -188,7 +194,7 @@ export default function Destination({
               <p className="p-3">
                 {failed
                   ? "Directory unavailable. Type the place name to continue."
-                  : !rows.length
+                  : !lookup
                     ? "Loading localities…"
                     : "No match. Enter the place and state to make a flexible plan."}
               </p>

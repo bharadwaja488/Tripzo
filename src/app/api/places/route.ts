@@ -1,4 +1,4 @@
-import { endpoint, Failure } from "@/lib/server";
+import { endpoint, Failure, readJson } from "@/lib/server";
 import { z } from "zod";
 export function POST(req: Request) {
   return endpoint(req, async () => {
@@ -9,7 +9,7 @@ export function POST(req: Request) {
         city: z.string().max(120),
         spots: z.array(z.string().max(160)).length(4),
       })
-      .parse(await req.json());
+      .parse(await readJson(req));
     return Promise.all(
       [city, ...spots.map((s) => s + ", " + city)].map(async (textQuery) => {
         const r = await fetch(

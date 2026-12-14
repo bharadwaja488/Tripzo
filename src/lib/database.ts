@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { tripTotal, tripSchema } from "./travel";
-import { Failure } from "./server";
+import { Failure, readJson } from "./server";
 export async function database(req: Request, id?: string) {
   const bearer = req.headers.get("authorization");
   if (!bearer?.startsWith("Bearer "))
@@ -30,9 +30,9 @@ export async function database(req: Request, id?: string) {
         .eq("user_id", owner)
         .select("id");
     else {
-      const body = await req.json();
+      const body = await readJson(req);
       let values;
-      if (id && body?.title !== undefined)
+      if (id && body && typeof body === "object" && "title" in body)
         values = { title: z.string().trim().min(1).max(160).parse(body.title) };
       else {
         const t = tripSchema.parse(body),

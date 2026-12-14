@@ -33,7 +33,8 @@ A lower estimate may still exceed the budget. Tripzo shows the remaining amount 
 
 ### Code walkthrough
 
-- [Place matching](src/lib/india.ts) handles aliases, regional filters and PIN lookup.
+- [Place matching](src/lib/india.ts) indexes the first two characters of each locality and PIN once when the planner loads. Both fields share the index. A longer query searches one bucket, then applies region filters and prioritizes exact matches. This trades some memory for less work on each keystroke. One-character searches still use the original list.
+- [Request handling](src/lib/server.ts) caps incoming JSON at 150,000 bytes as it streams in. Trip and place responses, including errors, use `private, no-store`. The in-memory rate limit applies to each server instance independently.
 - [Trip validation and arithmetic](src/lib/travel.ts) define the shared data model and totals used by the form, itinerary and saved trips.
 - [Gemini integration](src/lib/gemini.ts) shares identical in-flight requests within a server instance. Up to two attempts share a 52-second deadline inside the browser’s 60-second limit. A single-day edit sends the relevant preferences and existing stop names to Gemini and requests just one day. If the first request stalls for 18 seconds, Tripzo can retry within the same overall deadline.
 - [Itinerary screen](src/app/itinerary/page.tsx) handles day changes, cost comparisons and saving.
