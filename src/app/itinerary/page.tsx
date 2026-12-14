@@ -40,11 +40,13 @@ export default function Itinerary() {
       try {
         if (!(await account())) {
           sessionStorage.returnTo = "save";
-          router.push("/login/");
+          router.push("/login?save=1");
           return;
         }
-        const list = await saved(t.id ? "PATCH" : "POST", t.id, t);
-        const updated = { ...t, id: t.id || list[0].id };
+        const [updated] = await saved(t.id ? "PATCH" : "POST", t.id, t);
+        if (!updated?.id || (t.id && updated.id !== t.id)) {
+          throw Error("Missing saved trip");
+        }
         sessionStorage.setItem("current", JSON.stringify(updated));
         set(updated);
         msg(
@@ -61,15 +63,24 @@ export default function Itinerary() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const raw = JSON.parse(sessionStorage.current || "null");
+    let raw;
+    try {
+      raw = JSON.parse(sessionStorage.current || "null");
+    } catch {
+      set(null);
+      return;
+    }
     if (!tripSchema.safeParse(raw).success) {
       set(null);
       return;
     }
     set(raw);
     if (location.search === "?save=1") {
-      history.replaceState(null, "", "/itinerary/");
-      void save(raw);
+      history.replaceState(history.state, "", "/itinerary");
+      if (sessionStorage.returnTo === "save") {
+        sessionStorage.removeItem("returnTo");
+        void save(raw);
+      }
     }
   }, [save]);
   if (trip === undefined)

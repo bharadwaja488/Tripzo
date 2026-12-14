@@ -69,6 +69,12 @@ for (const width of [1440, 390])
     await click("Continue as demo traveler");
     await expect(page.getByText(/Saved to My Trips/)).toBeVisible();
     await page.locator("main").getByText("My Trips").click();
+    await click("Upcoming");
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await click("Past");
+    await expect(page.getByRole("article")).toHaveCount(0);
+    await click("Clear filters");
+    await expect(page.getByRole("article")).toHaveCount(1);
     await click("Rename");
     await page.getByLabel("Trip name").fill("Winter escape");
     await click("Save name");

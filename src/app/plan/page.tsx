@@ -111,6 +111,7 @@ export default function Planner() {
             ]),
           )
         : demo(input);
+      sessionStorage.removeItem("returnTo");
       sessionStorage.setItem("current", JSON.stringify(trip));
       router.push("/itinerary/");
     } catch (e) {

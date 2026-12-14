@@ -1,19 +1,49 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Menu, X, UserRound } from "lucide-react";
-import { account, logout } from "@/lib/client";
+import { account, auth, cloud, logout } from "@/lib/client";
 export default function Header() {
-  const router = useRouter(),
-    path = usePathname(),
+  const path = usePathname(),
+    [signOutError, showError] = useState(false),
     [open, set] = useState(false),
     [user, login] = useState(false);
   useEffect(() => {
     set(false);
-    account()
-      .then(login)
+    showError(false);
+    if (!cloud) {
+      account()
+        .then(login)
+        .catch(() => login(false));
+      return;
+    }
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    auth()
+      .then(({ auth: client }) => {
+        if (!active) return;
+        const { data } = client.onAuthStateChange((event, session) => {
+          const previous = sessionStorage.getItem("tripOwner");
+          const owner = session?.user.id;
+          login(!!owner);
+          if (owner) sessionStorage.setItem("tripOwner", owner);
+          else sessionStorage.removeItem("tripOwner");
+          if (event === "SIGNED_OUT" || (previous && previous !== owner)) {
+            sessionStorage.removeItem("current");
+            sessionStorage.removeItem("returnTo");
+            if (path.startsWith("/trips") || path.startsWith("/itinerary")) {
+              location.replace("/");
+            }
+          }
+        });
+        unsubscribe = () => data.subscription.unsubscribe();
+      })
       .catch(() => login(false));
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, [path]);
   return (
     <header className={path === "/" ? "home" : ""}>
@@ -56,9 +86,12 @@ export default function Header() {
             <button
               className="signin"
               onClick={async () => {
-                await logout();
-                login(false);
-                router.push("/");
+                try {
+                  await logout();
+                  location.replace("/");
+                } catch {
+                  showError(true);
+                }
               }}
             >
               Sign out
@@ -79,6 +112,11 @@ export default function Header() {
           </button>
         </div>
       </div>
+      {signOutError && (
+        <p role="alert" className="bg-white text-center py-2">
+          Could not sign out. Please retry.
+        </p>
+      )}
     </header>
   );
 }

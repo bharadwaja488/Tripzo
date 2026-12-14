@@ -22,6 +22,7 @@ export async function database(req: Request, id?: string) {
     owner = user.id;
   if (req.method !== "GET") {
     let result;
+    let writtenTrip;
     if (req.method === "DELETE")
       result = await table()
         .delete()
@@ -31,11 +32,12 @@ export async function database(req: Request, id?: string) {
     else {
       const body = await req.json();
       let values;
-      if (id && body.title !== undefined)
+      if (id && body?.title !== undefined)
         values = { title: z.string().trim().min(1).max(160).parse(body.title) };
       else {
         const t = tripSchema.parse(body),
           p = t.p;
+        writtenTrip = t;
         values = {
           user_id: owner,
           title: t.plan.title,
@@ -60,6 +62,8 @@ export async function database(req: Request, id?: string) {
     }
     if (result.error) throw result.error;
     if (!result.data.length) throw new Failure(404, "Trip not found.");
+    // A second tab can insert between this write and a list query.
+    if (writtenTrip) return [{ ...writtenTrip, id: result.data[0].id }];
   }
   let query = table()
     .select("id,title,itinerary")

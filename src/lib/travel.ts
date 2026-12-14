@@ -130,3 +130,12 @@ export function today() {
     .toISOString()
     .slice(0, 10);
 }
+
+// Compare calendar days in UTC to keep a one-day trip on its start date.
+export function tripDates(p: Pick<Pref, "date" | "days">, asOf: string) {
+  const end = new Date(p.date + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate() + p.days - 1);
+  const last = end.toISOString().slice(0, 10);
+  const status = asOf < p.date ? "Upcoming" : asOf > last ? "Past" : "Ongoing";
+  return { last, status };
+}

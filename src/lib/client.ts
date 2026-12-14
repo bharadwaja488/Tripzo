@@ -8,6 +8,7 @@ async function connect() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { flowType: "pkce" } },
   );
 }
 let instance: ReturnType<typeof connect>;
@@ -21,9 +22,12 @@ export async function account() {
   return cloud ? !!(await token()) : localStorage.preview === "yes";
 }
 export async function logout() {
-  if (cloud) await (await auth()).auth.signOut();
-  else localStorage.removeItem("preview");
+  if (cloud) {
+    const { error } = await (await auth()).auth.signOut({ scope: "local" });
+    if (error) throw error;
+  } else localStorage.removeItem("preview");
   sessionStorage.removeItem("current");
+  sessionStorage.removeItem("returnTo");
 }
 export async function api(
   path: string,
@@ -58,6 +62,8 @@ export async function saved(
       method,
     );
   let list: Trip[] = JSON.parse(localStorage.trips || "[]");
+  if (id && !list.some((t) => t.id === id)) throw Error("Trip not found.");
+  if (method === "GET" && id) return list.filter((t) => t.id === id);
   if (method === "DELETE") list = list.filter((t) => t.id !== id);
   if (method === "PATCH")
     list = list.map((t) =>
@@ -70,5 +76,8 @@ export async function saved(
   if (method === "POST")
     list.unshift({ ...(value as Trip), id: crypto.randomUUID() });
   if (method !== "GET") localStorage.trips = JSON.stringify(list);
+  if (value && typeof value !== "string") {
+    return method === "POST" ? [list[0]] : list.filter((t) => t.id === id);
+  }
   return list;
 }

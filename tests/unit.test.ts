@@ -5,6 +5,7 @@ import {
   total,
   tripSchema,
   groupFare,
+  tripDates,
   tripTotal,
   destinationBudget,
 } from "../src/lib/travel";
@@ -315,3 +316,106 @@ test("Gemini receives the destination allowance and optimization preserves the f
     vi.unstubAllGlobals();
   }
 });
+
+test("history includes both travel days across month and year boundaries", () => {
+  const trip = { date: "2029-12-31", days: 2 };
+  expect(tripDates(trip, "2029-12-30").status).toBe("Upcoming");
+  expect(tripDates(trip, trip.date)).toEqual({
+    last: "2030-01-01",
+    status: "Ongoing",
+  });
+  expect(tripDates(trip, "2030-01-01").status).toBe("Ongoing");
+  expect(tripDates(trip, "2030-01-02").status).toBe("Past");
+  expect(tripDates({ date: "2028-02-29", days: 1 }, "2028-02-29")).toEqual({
+    last: "2028-02-29",
+    status: "Ongoing",
+  });
+});
+
+test("demo edits return the targeted trip and stale saves fail", async () => {
+  const { saved } = await import("../src/lib/client");
+  vi.stubGlobal("localStorage", { preview: "yes" });
+  try {
+    const [first] = await saved("POST", "", demo(p));
+    const [second] = await saved("POST", "", demo(p));
+    const edited = { ...first, optimized: true };
+    expect(await saved("PATCH", first.id, edited)).toEqual([edited]);
+    expect(await saved("GET", second.id)).toEqual([second]);
+    await saved("DELETE", first.id);
+    await expect(saved("PATCH", first.id, edited)).rejects.toThrow(
+      "Trip not found",
+    );
+    expect(await saved()).toEqual([second]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+const ownerId = "82126374-433d-44b8-a77f-b0224f059219";
+const tripId = "f4563321-2b86-405d-b9e6-b1ca554b0e36";
+function mockSupabase() {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://tripzo.example");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "test-public-key");
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ id: ownerId }));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+function tripRequest(method: string, body?: unknown) {
+  return new Request("https://tripzo.example/api/trips", {
+    method,
+    headers: {
+      authorization: "Bearer test-session",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+test("cloud insert uses verified owner and exact returned ID without a second list query", async () => {
+  const fetch = mockSupabase().mockResolvedValueOnce(
+    Response.json([{ id: tripId }]),
+  );
+  try {
+    const trip = demo({ ...p, farePerPerson: 500 });
+    const req = tripRequest("POST", {
+      ...trip,
+      user_id: "untrusted",
+      estimated_total: 0,
+    });
+    expect(await database(req)).toEqual([{ ...trip, id: tripId }]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const [, init] = fetch.mock.calls[1];
+    expect(JSON.parse(init.body)).toMatchObject({
+      user_id: ownerId,
+      estimated_total: tripTotal(trip),
+    });
+    expect(new Headers(init.headers).get("authorization")).toBe(
+      "Bearer test-session",
+    );
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
+
+test.each(["GET", "PATCH", "DELETE"])(
+  "cloud %s scopes trip queries to the signed-in owner",
+  async (method) => {
+    const fetch = mockSupabase().mockResolvedValueOnce(Response.json([]));
+    try {
+      const req = tripRequest(
+        method,
+        method === "PATCH" ? { title: "My trip" } : undefined,
+      );
+      await expect(database(req, tripId)).rejects.toMatchObject({
+        status: 404,
+      });
+      const params = new URL(fetch.mock.calls[1][0]).searchParams;
+      expect(params.get("user_id")).toBe("eq." + ownerId);
+      expect(params.get("id")).toBe("eq." + tripId);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  },
+);

@@ -11,7 +11,7 @@ Plan one to seven days in India, compare estimated costs against a group budget,
 1. Open **Plan a Trip** and choose **Try an example**. This fills in Ongole to Jaipur for two people. Select **Demo** for repeatable sample data, or **Gemini AI** for a generated itinerary.
 2. Check the budget before generating. Two round-trip fares of ₹1,500 reserve ₹3,000 and leave ₹17,000 for the stay. The fare is an example supplied by the form. Travelers can enter their own estimate or leave it blank.
 3. Choose **Generate My Itinerary**. Demo mode starts at ₹18,920 including fares. Open **Day 2**, regenerate it, and check that **Day 1** still starts at Amber Fort.
-4. Choose **Optimize Budget**. Compare the revised estimate and the fixed fare line. Then save the trip, reload **My Trips** and search for Ongole.
+4. Choose **Optimize Budget**. Compare the revised estimate and the fixed fare line. Then save the trip, reload **My Trips** and search for Ongole. Select **Upcoming**, then **Past** and **Clear filters** to see how the date range controls trip history.
 
 ## How it works
 
@@ -22,7 +22,7 @@ Plan one to seven days in India, compare estimated costs against a group budget,
 | Response checks | Zod checks the returned shape. Application code verifies destination, currency, duration and the order of daily stops. Regeneration replaces only the selected day. |
 | Cost calculation | TypeScript adds lodging, food, local transport, activity fees and miscellaneous costs. The app adds the group fare once, regardless of trip duration. |
 | Optimization | Gemini receives the estimated cost and spending target. The server recalculates the proposed total and accepts only a reduction. If both attempts fail, the original itinerary stays available. |
-| Saving | The public demo profile saves trips in the current browser. Optional Supabase integration supports email sign-in and owner-scoped database access. |
+| Saving | The public demo profile saves trips in the current browser. Optional Supabase integration supports email sign-in, password recovery and owner-scoped database access. Each itinerary save returns its own database ID, even if another tab saves at the same time. |
 
 A lower estimate may still exceed the budget. Tripzo shows the remaining amount or shortfall. Prices, opening hours, routes and availability need independent confirmation. Map links open searches or directions. Destination covers are AI illustrations.
 
@@ -50,8 +50,16 @@ Open [localhost on port 3000](http://localhost:3000). Choose **Demo** for sample
 Copy `.env.example` to `.env.local` and configure only the services you need. Keep secrets out of Git. Restart the development server after editing variables. For Vercel, use the Next.js preset and redeploy after updating production variables.
 
 - **Gemini** — Set `GEMINI_API_KEY` on the server. Set `GEMINI_MODEL` to a model supported by your account. The code defaults to `gemini-3.5-flash`. Check provider quotas and billing before use. AI mode sends trip preferences and, for edits, the previous plan to Google. The health endpoint reports key presence. Verify access by generating a plan labeled **Gemini itinerary**.
-- **Supabase** — Run [the migration](supabase/migrations/001_tripzo.sql) in a fresh project, enable email authentication, configure redirects and supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only). The server verifies bearer tokens and Postgres applies row-level security. Verify isolation with two real accounts before relying on cloud saves.
+- **Supabase** — Run [the migration](supabase/migrations/001_tripzo.sql) in a fresh project, enable email authentication, configure redirects and supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only). The server verifies bearer tokens and Postgres applies row-level security. Set the Supabase site URL to your deployment origin and allow the exact redirect URLs `https://tripzo-omega.vercel.app/trips` (confirmation) and `https://tripzo-omega.vercel.app/login` (password reset), adjusting the origin for other deployments. Open email links in the browser that requested them for PKCE. Never expose a service-role key.
 - **Places** — `GOOGLE_PLACES_API_KEY` enables server-side candidate searches. Review provider display and attribution terms before enabling MapLibre with third-party results. The default map links work without this key.
+
+### Verify cloud accounts
+
+1. Sign up with a test email, confirm it and save an itinerary. Reload My Trips. Verify that renaming and saving edits update the same record.
+2. Sign out, use a separate test account and check that the first trip is absent. Confirm that the second account sees no row when requesting the first account’s trip ID through the trip API.
+3. Return to the first account and verify the trip is unchanged. Test **Forgot password?** and sign in with the new password.
+
+Unit tests use simulated Supabase HTTP responses to verify the server’s owner filters and insert results. They cannot verify a hosted database’s row-level security policies or email delivery.
 
 ### Checks
 

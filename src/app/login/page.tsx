@@ -1,20 +1,123 @@
 "use client";
 import { cloud, auth } from "@/lib/client";
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+
+const titles = {
+  login: "Sign in to Tripzo",
+  signup: "Create account",
+  forgot: "Reset your password",
+  reset: "Choose a new password",
+};
+type Mode = keyof typeof titles;
+
 export default function Login() {
-  const [signup, toggle] = useState(false),
+  const [mode, setMode] = useState<Mode>("login"),
     [message, msg] = useState(""),
-    [busy, set] = useState(false);
-  function finish() {
-    location.replace(
-      sessionStorage.returnTo === "save" ? "/itinerary/?save=1" : "/trips/",
-    );
-    sessionStorage.removeItem("returnTo");
+    [busy, setBusy] = useState(false);
+  const signup = mode === "signup";
+  const forgot = mode === "forgot";
+  const reset = mode === "reset";
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    msg("");
   }
+
+  useEffect(() => {
+    if (!cloud) return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    const params = new URLSearchParams(location.search);
+    if (
+      params.has("error") ||
+      params.has("code") ||
+      location.hash.includes("error=")
+    ) {
+      msg("If this link has expired, request a new one in the same browser.");
+    }
+    auth()
+      .then(({ auth: client }) => {
+        if (!active) return;
+        const { data } = client.onAuthStateChange((event) => {
+          if (event === "PASSWORD_RECOVERY") switchMode("reset");
+          if (event === "SIGNED_OUT") switchMode("login");
+        });
+        unsubscribe = () => data.subscription.unsubscribe();
+      })
+      .catch(() => msg("Could not connect. Refresh and try again."));
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
+
+  function finish() {
+    const pending =
+      new URLSearchParams(location.search).get("save") === "1" &&
+      sessionStorage.returnTo === "save";
+    if (!pending) sessionStorage.removeItem("returnTo");
+    location.replace(pending ? "/itinerary?save=1" : "/trips");
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    if ((signup || reset) && password !== form.get("confirm")) {
+      msg("The passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    msg("");
+    try {
+      const client = (await auth()).auth;
+      if (forgot) {
+        const { error } = await client.resetPasswordForEmail(email, {
+          redirectTo: location.origin + "/login",
+        });
+        msg(
+          error
+            ? error.message
+            : "If this email has an account, open the reset link in this browser.",
+        );
+        return;
+      }
+      if (reset) {
+        const { error } = await client.updateUser({ password });
+        if (error) msg(error.message);
+        else finish();
+        return;
+      }
+      const { data, error } = signup
+        ? await client.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: String(form.get("name")).trim() },
+              emailRedirectTo: location.origin + "/trips",
+            },
+          })
+        : await client.signInWithPassword({ email, password });
+      if (error) msg(error.message);
+      else if (!data.session) {
+        setMode("login");
+        msg(
+          "Confirm your email in this browser, then sign in here to continue.",
+        );
+      } else finish();
+    } catch {
+      msg("Connection failed. Please retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="wrap inner">
       <div className="panel login space-y-5">
-        <h2>{signup ? "Create account" : "Sign in to Tripzo"}</h2>
+        <h2>{cloud ? titles[mode] : "Save trips on this device"}</h2>
         {!cloud ? (
           <>
             <p>
@@ -32,60 +135,93 @@ export default function Login() {
             </button>
           </>
         ) : (
-          <form
-            className="space-y-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              set(true);
-              const f = new FormData(e.currentTarget),
-                credentials = {
-                  email: String(f.get("email")),
-                  password: String(f.get("password")),
-                };
-              try {
-                const client = (await auth()).auth;
-                const r = signup
-                  ? await client.signUp({
-                      ...credentials,
-                      options: { data: { full_name: f.get("name") } },
-                    })
-                  : await client.signInWithPassword(credentials);
-                if (r.error) msg(r.error.message);
-                else if (!r.data.session)
-                  msg("Confirm your email, then sign in here.");
-                else finish();
-              } catch {
-                msg("Connection failed. Please retry.");
-              } finally {
-                set(false);
-              }
-            }}
-          >
+          <form key={mode} className="space-y-4" onSubmit={submit}>
             {signup && (
               <label>
                 Full name
-                <input name="name" required />
+                <input
+                  name="name"
+                  autoComplete="name"
+                  maxLength={100}
+                  pattern={".*\\S.*"}
+                  required
+                />
               </label>
             )}
-            <label>
-              Email
-              <input name="email" type="email" required />
-            </label>
-            <label>
-              Password
-              <input type="password" name="password" required minLength={8} />
-            </label>
+            {!reset && (
+              <label>
+                Email
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                />
+              </label>
+            )}
+            {!forgot && (
+              <label>
+                {reset ? "New password" : "Password"}
+                <input
+                  type="password"
+                  name="password"
+                  required
+                  minLength={mode === "login" ? 1 : 8}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                />
+              </label>
+            )}
+            {(signup || reset) && (
+              <label>
+                Confirm password
+                <input
+                  type="password"
+                  name="confirm"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                />
+                <small>Use at least 8 characters.</small>
+              </label>
+            )}
             <p role="status">{message}</p>
             <button disabled={busy} className="primary w-full">
-              {signup ? "Register" : "Sign in"}
+              {busy
+                ? "Please wait…"
+                : signup
+                  ? "Register"
+                  : forgot
+                    ? "Send reset link"
+                    : reset
+                      ? "Update password"
+                      : "Sign in"}
             </button>
-            <button
-              type="button"
-              className="text"
-              onClick={() => toggle(!signup)}
-            >
-              {signup ? "Already registered? Sign in" : "Create an account"}
-            </button>
+            {!reset && (
+              <div className="row">
+                <button
+                  disabled={busy}
+                  type="button"
+                  className="text"
+                  onClick={() =>
+                    switchMode(mode === "login" ? "signup" : "login")
+                  }
+                >
+                  {mode === "login" ? "Create an account" : "Back to sign in"}
+                </button>
+                {mode === "login" && (
+                  <button
+                    disabled={busy}
+                    type="button"
+                    className="text"
+                    onClick={() => switchMode("forgot")}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+            )}
           </form>
         )}
       </div>
