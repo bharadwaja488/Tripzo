@@ -27,14 +27,14 @@ flowchart TD
     AI -->|Structured response| Check["Zod and trip rules"]
     Check -->|Validated itinerary| UI
     UI -->|Demo saves| Local["Browser storage"]
-    UI -->|Email or configured Google OAuth| Auth["Supabase Auth"]
+    UI -->|Google OAuth| Auth["Supabase Auth"]
     Auth -->|Session| UI
     UI -->|Save or load with session token| Trips["Trip API"]
     Trips -->|Verify user| Auth
     Trips -->|Owner filter| DB["PostgreSQL with row-level security"]
 ```
 
-**Planning and saving are separate choices.** A traveler can generate a sample itinerary locally or request a plan from Gemini. Either kind of plan can be printed without signing in. The demo profile stores saves on the current browser. An account stores saves in PostgreSQL. Tripzo never switches storage modes automatically after an email error.
+**Planning and saving are separate choices.** A traveler can generate a sample itinerary locally or request a plan from Gemini. Either kind of plan can be printed without signing in. The demo profile stores saves on the current browser. An account stores saves in PostgreSQL. Tripzo never switches storage modes automatically after a sign-in error.
 
 ### Following a single edit
 
@@ -52,7 +52,7 @@ flowchart TD
 | Response checks | Zod checks the returned shape. Application code verifies destination, currency, duration and the order of daily stops. New Gemini plans must have distinct stop names and lodging for each night, with no extra stay on the departure day. Regeneration changes only the selected day and keeps the overnight estimate. |
 | Cost calculation | TypeScript adds lodging, food, local transport, activity fees and miscellaneous costs. The app adds the group fare once, regardless of trip duration. |
 | Optimization | Gemini receives the estimated cost and spending target. The server recalculates the proposed total and accepts only a reduction. If both attempts fail, the original itinerary stays available. |
-| Saving | The public demo profile saves trips in the current browser. Optional Supabase integration supports email sign-in, password recovery and owner-scoped database access. Each itinerary save returns its own database ID, even if another tab saves at the same time. |
+| Saving | The public demo profile saves trips in the current browser. Optional Supabase integration supports Google sign-in and owner-scoped database access. Each itinerary save returns its own database ID, even if another tab saves at the same time. |
 
 If Gemini returns repeated stops, a missing night or an incomplete response, Tripzo requests one correction when a retry is available. Stop names are compared after normalizing Unicode, spacing, punctuation and case. Different names for the same place can still slip through. If generation fails, **Generate a demo itinerary** uses the form details and clearly labels the result as sample data. Failed edits leave the existing itinerary intact.
 
@@ -83,18 +83,18 @@ Open [localhost on port 3000](http://localhost:3000). Choose **Demo** for sample
 Copy `.env.example` to `.env.local` and configure only the services you need. Keep secrets out of Git. Restart the development server after editing variables. For Vercel, use the Next.js preset and redeploy after updating production variables.
 
 - **Gemini** — Set `GEMINI_API_KEY` on the server. Set `GEMINI_MODEL` to a model supported by your account. The code defaults to `gemini-3.5-flash`. Check provider quotas and billing before use. AI mode sends preferences to Google. Day changes include existing stop names, and budget optimization includes the prior itinerary. The health endpoint reports key presence. Verify access by generating a plan labeled **Gemini itinerary**.
-- **Supabase** — Apply [the migrations](supabase/migrations) in numeric order in a fresh project, enable email authentication, configure redirects and supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only). The server verifies bearer tokens and Postgres applies row-level security. Set the Supabase site URL to your deployment origin and allow the exact redirect URLs `https://tripzo-omega.vercel.app/trips` (confirmation) and `https://tripzo-omega.vercel.app/login` (password reset), adjusting the origin for other deployments. Open email links in the browser that requested them for PKCE. Never expose a service-role key. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) before offering confirmation and recovery emails to the public. Visitors can choose **Continue as demo traveler** to try saves on this device. Demo trips stay separate from account data.
+- **Supabase** — Apply [the migrations](supabase/migrations) in numeric order in a fresh project, enable Google and disable the email provider, configure redirects and supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only). The server verifies bearer tokens and Postgres applies row-level security. Set the Supabase site URL to your deployment origin and allow the exact Google callback path `/login/google` on that origin. Never expose a service-role key. Visitors can choose **Continue as demo traveler** to try saves on this device. Demo trips stay separate from account data.
 - **Places** — `GOOGLE_PLACES_API_KEY` enables server-side candidate searches. Review provider display and attribution terms before enabling MapLibre with third-party results. The default map links work without this key.
 
 ### Verify cloud accounts
 
-1. Create a trip as a guest, choose **Save Trip**, then register. If confirmation is required, open the email link in a second tab of the same browser. Return to the original tab and press **Continue**. If the email opened on another device, choose **Sign in after confirming elsewhere** in the original tab and enter the password to save the pending trip. Check that My Trips contains one copy. Reload and verify that renaming and saving edits update the same record.
+1. Create a trip as a guest, choose **Save Trip** and continue with Google. Check that My Trips contains one copy. Reload and verify that renaming and saving edits update the same record.
 2. Sign out, use a separate test account and check that the first trip is absent. Confirm that the second account sees no row when requesting the first account’s trip ID through the trip API.
-3. Return to the first account and verify the trip is unchanged. Test **Forgot password?** and sign in with the new password.
+3. Return to the first account and verify the trip is unchanged.
 
 [Tripzo checks](https://github.com/bharadwaja488/Tripzo/actions/workflows/tripzo.yml) runs two jobs on pushes to main. The first checks types, lint, unit tests and desktop and mobile demo journeys. The second starts a temporary Supabase instance on the runner and applies the SQL migrations. It uses no hosted account, production credentials or Gemini quota.
 
-The [account tests](tests/accounts.spec.ts) use the local Mailpit inbox with email confirmation enabled. They also simulate restricted email delivery and rate limits, including a visitor choosing a browser save after a blocked signup. A traveler registers while saving a trip, opens the link in a second tab, returns to save, renames the trip and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. At a 360-pixel mobile width, tests cover confirmation outside the original browser, saving once after sign-in, and password recovery. Recovery checks that mismatched passwords are rejected, the old password stops working and the new one signs in. These tests run with a disposable inbox. After changing production mail settings, verify delivery separately with a mailbox you control.
+The [account tests](tests/accounts.spec.ts) simulate Google redirects with local Supabase sessions. A disposable inbox seeds isolated test identities. Tests cover mobile cancellation and retry, saving once, signing out and back in, browser-only demo saves and cross-account isolation through both the API and PostgreSQL policies.
 
 ### Checks
 
@@ -121,6 +121,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Optional Google sign-in
 
-Create a Google OAuth web client with the Supabase project's Auth callback URL as the authorized redirect URI. Store its client ID and secret only in Supabase Auth's Google provider settings. Allow the exact Tripzo URL `https://tripzo-omega.vercel.app/login/google` in Supabase Auth redirect URLs before enabling the provider. Keep the existing email redirects.
+Create a Google OAuth web client with the Supabase project's Auth callback URL as the authorized redirect URI. Store its client ID and secret only in Supabase Auth's Google provider settings. Allow the exact Tripzo URL `https://tripzo-omega.vercel.app/login/google` in Supabase Auth redirect URLs before enabling the provider. No production SMTP setup is required.
 
-The login page checks public provider availability. Google returns to a dedicated PKCE callback in the same tab. A cancelled login keeps the pending save for retry. The account suite simulates Google's redirect and uses a local Supabase session. Verify a real login, sign-out and a repeat login with an existing verified email before relying on it in a demo.
+The login page checks public provider availability. Google returns to a dedicated PKCE callback in the same tab. A cancelled login keeps the pending save for retry. The account suite simulates Google's redirect and uses a local Supabase session. Verify a real login, sign-out and a repeat login with the same Google account before relying on it in a demo.
