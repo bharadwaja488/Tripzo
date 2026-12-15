@@ -85,8 +85,14 @@ export default function Login() {
   return (
     <main className={styles.stage}>
       <section className={styles.card} aria-labelledby="login-heading">
-        <div className={styles.landscape} aria-hidden="true" />
         <div className={styles.content}>
+          <svg className={styles.flight} width="144" height="44" viewBox="0 0 144 44" aria-hidden="true">
+            <path d="M2 32q16-18 39-7c28 13 19-25 3-11S77 48 98 22"
+              fill="none" stroke="currentColor" strokeWidth="1.7" strokeDasharray="3 5" strokeLinecap="round" />
+            <path d="M99 15 136 3 122 40 115 24Z" fill="currentColor" />
+            <path d="m115 24 17-17-21 14" fill="#14b8a6" />
+            <path d="m115 24-3 11 7-6" fill="currentColor" />
+          </svg>
           <h1 id="login-heading">{cloud ? "Sign in to Tripzo" : "Try Tripzo"}</h1>
           {cloud && (
             <>
