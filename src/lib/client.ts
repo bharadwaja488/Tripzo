@@ -8,7 +8,13 @@ async function connect() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { flowType: "pkce" } },
+    {
+      auth: {
+        flowType: "pkce",
+        // The Google callback explicitly checks the exchange result before saving.
+        detectSessionInUrl: !/^\/login\/google\/?$/.test(location.pathname),
+      },
+    },
   );
 }
 let instance: ReturnType<typeof connect>;

@@ -27,7 +27,7 @@ flowchart TD
     AI -->|Structured response| Check["Zod and trip rules"]
     Check -->|Validated itinerary| UI
     UI -->|Demo saves| Local["Browser storage"]
-    UI -->|Email and password| Auth["Supabase Auth"]
+    UI -->|Email or configured Google OAuth| Auth["Supabase Auth"]
     Auth -->|Session| UI
     UI -->|Save or load with session token| Trips["Trip API"]
     Trips -->|Verify user| Auth
@@ -118,3 +118,9 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Optional Google sign-in
+
+Create a Google OAuth web client with the Supabase project's Auth callback URL as the authorized redirect URI. Store its client ID and secret only in Supabase Auth's Google provider settings. Allow the exact Tripzo URL `https://tripzo-omega.vercel.app/login/google` in Supabase Auth redirect URLs before enabling the provider. Keep the existing email redirects.
+
+The login page checks public provider availability. Google returns to a dedicated PKCE callback in the same tab. A cancelled login keeps the pending save for retry. The account suite simulates Google's redirect and uses a local Supabase session. Verify a real login, sign-out and a repeat login with an existing verified email before relying on it in a demo.

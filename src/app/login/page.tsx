@@ -24,6 +24,7 @@ export default function Login() {
     [confirmationEmail, setConfirmationEmail] = useState(""),
     [message, msg] = useState(""),
     [busy, setBusy] = useState(false);
+  const [googleEnabled, enableGoogle] = useState(false);
   const signup = mode === "signup";
   const confirming = mode === "confirm";
   const forgot = mode === "forgot";
@@ -39,6 +40,8 @@ export default function Login() {
     let active = true;
     let unsubscribe: (() => void) | undefined;
     const params = new URLSearchParams(location.search);
+    if (params.has("googleError"))
+      msg("Google sign-in was cancelled or expired. Try again or use email.");
     const recoveryLink = params.has("code");
     if (params.has("error") || location.hash.includes("error=")) {
       msg("If this link has expired, request a new one in the same browser.");
@@ -60,6 +63,40 @@ export default function Login() {
       unsubscribe?.();
     };
   }, []);
+
+  useEffect(() => {
+    if (!cloud) return;
+    const controller = new AbortController();
+    // Only offer Google when this Supabase project has enabled it.
+    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/settings", {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((settings) => enableGoogle(settings?.external?.google === true))
+      .catch(() => {}); // Keep the existing sign-in options on a settings error.
+    return () => controller.abort();
+  }, []);
+
+  async function googleSignIn() {
+    if (busy) return;
+    setBusy(true);
+    msg("");
+    try {
+      const save = new URLSearchParams(location.search).get("save") === "1" &&
+        sessionStorage.returnTo === "save";
+      sessionStorage.tripzoGoogle = save ? "save" : "login";
+      const { error } = await (await auth()).auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: location.origin + "/login/google" },
+      });
+      if (error) throw error;
+    } catch {
+      setBusy(false);
+      msg("Could not start Google sign-in. Retry or use email.");
+    }
+  }
 
   function finish(demo = false) {
     if (demo) {
@@ -143,6 +180,15 @@ export default function Login() {
         <h2>{cloud ? titles[mode] : "Save trips on this device"}</h2>
         {cloud && (
           <form key={mode} className="space-y-4" onSubmit={submit}>
+            {googleEnabled && (mode === "login" || signup) && (
+              <>
+                <button type="button" className="primary w-full"
+                  disabled={busy} onClick={googleSignIn}>
+                  Continue with Google
+                </button>
+                <p className="text-center text-sm">or use email</p>
+              </>
+            )}
             {signup && (
               <label>
                 Full name

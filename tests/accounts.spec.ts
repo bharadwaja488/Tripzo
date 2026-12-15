@@ -324,3 +324,40 @@ test("recovery explains email limits without switching to a demo", async ({ page
   await page.goto("/trips");
   await expect(page.getByText("Sign in to see your trips")).toBeVisible();
 });
+
+// Simulate the external provider, using a real local Supabase session for the save.
+test("Google cancellation preserves the pending trip and retry saves once", async ({ page, request }) => {
+  const { client, credentials } = await confirmedUser(request);
+  const { data } = await client.auth.signInWithPassword(credentials);
+  expect(data.session).toBeTruthy();
+  const base = "http://127.0.0.1:54321/auth/v1/";
+  await page.route(base + "settings", route =>
+    route.fulfill({ json: { external: { google: true } } }));
+  let attempts = 0;
+  await page.route(base + "authorize**", async route => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get("provider")).toBe("google");
+    expect(query.get("code_challenge")).toBeTruthy();
+    const callback = query.get("redirect_to");
+    expect(callback).toBe("http://127.0.0.1:3000/login/google");
+    const suffix = ++attempts === 1 ? "?error=access_denied" : "?code=local-test";
+    await route.fulfill({ status: 302, headers: { location: callback + suffix } });
+  });
+  await page.route(base + "token?grant_type=pkce", async route => {
+    expect(route.request().postDataJSON().code_verifier).toBeTruthy();
+    await route.fulfill({ json: data.session });
+  });
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await page.goto("/plan");
+  await click("Try an example");
+  await click("Demo");
+  await click("Generate My Itinerary");
+  await click("Save Trip");
+  await click("Continue with Google");
+  await expect(page.getByText(/Google sign-in was cancelled/)).toBeVisible();
+  await click("Continue with Google");
+  await expect(page.getByText("Saved to My Trips.", { exact: true })).toBeVisible();
+  await page.goto("/trips");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Rename", exact: true })).toHaveCount(1);
+});
