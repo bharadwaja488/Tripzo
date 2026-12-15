@@ -1,0 +1,80 @@
+.stage {
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 6vh, 72px) 16px;
+  background: radial-gradient(ellipse at top, #e0f4f0, #f6f9fa 72%);
+}
+.card {
+  width: min(100%, 456px);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  background: white;
+  box-shadow: 0 16px 48px #0c474712, 0 2px 8px #0c474709, 0 0 0 1px #0c474710;
+}
+.landscape {
+  aspect-ratio: 456 / 134;
+  background: #d6f2ef url("/tripzo-hills.svg") center / cover;
+}
+.content {
+  padding: clamp(22px, 5vw, 34px);
+  text-align: center;
+}
+.content h1 { font-size: clamp(1.65rem, 5vw, 2rem); }
+.intro {
+  max-width: 34ch;
+  margin: 10px auto 24px;
+  font-size: .95rem;
+  text-wrap: balance;
+}
+.content button {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 10px;
+  font-size: clamp(.86rem, 3.8vw, .98rem);
+  line-height: 1.35;
+  font-weight: 600;
+  border-radius: 12px;
+}
+.content svg { flex: none; }
+.google {
+  background: white;
+  color: #1f2937;
+  border: 1px solid #a9b7c2;
+  box-shadow: 0 2px 4px #18354b0a;
+}
+.google:enabled:hover { background: #f6faff; border-color: #63798b; }
+.demo {
+  color: #056960;
+  border: 1px solid #b8e1db;
+  background: #edf9f6;
+}
+.demo:enabled:hover { background: #dbf4ee; border-color: #68b8ac; }
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--muted);
+  font-size: .84rem;
+  margin: 15px 0;
+}
+.divider::before, .divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+}
+.note {
+  display: flex;
+  gap: 8px;
+  text-align: left;
+  margin: 18px auto 0;
+  font-size: .815rem;
+}
+.note svg { margin-top: 3px; }
+.content [role] { color: #a23926; font-size: .9rem; margin-top: 14px; }
+.content h1 + button { margin-top: 20px; }
+@media (max-width: 360px) {
+  .content { padding: 20px 14px; }
+  .content button { gap: 6px; padding-inline: 5px; }
+}

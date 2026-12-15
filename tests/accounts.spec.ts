@@ -201,6 +201,18 @@ test("login offers only Google and demo when Google is available", async ({ page
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
   await expect(page.locator("main button")).toHaveCount(2);
   await expect(page.locator("main input, main form")).toHaveCount(0);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const buttons = await page.locator("main button").evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(buttons[0].width).toBe(buttons[1].width);
+    for (const box of buttons) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
 });
 
 test("unconfigured Google leaves demo available", async ({ page }) => {

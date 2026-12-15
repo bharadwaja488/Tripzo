@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="134" viewBox="0 0 456 134">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#a9e3e2"/><stop offset=".75" stop-color="#fff4ce"/>
+  </linearGradient>
+  <linearGradient id="lake" x2="0" y2="1">
+   <stop stop-color="#93ddcf"/><stop offset="1" stop-color="#36b2b1"/>
+  </linearGradient>
+  <path id="fir" d="M0 0l-4 11h2l-5 9h3l-6 11h8v5h4v-5h8L4 20h3l-5-9h2Z"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h456v134H0z"/>
+ <circle cx="300" cy="67" r="35" fill="#fff8d1" opacity=".5"/>
+ <circle cx="300" cy="67" r="26" fill="#ffcf76"/>
+ <path fill="#fff" opacity=".65" d="M27 38h82q-8-8-21-7c-6-17-32-16-37 1q-16-1-24 6M342 29h62q-5-6-16-5c-5-12-22-12-28 0q-12 0-18 5"/>
+ <path fill="#91c7c3" d="M0 63l32-13 22 8 43-21 28 17 15-5 54 30 36-21 24 14 15-3 37 11 29-24 17 2 34-18 70 30v40H0z"/>
+ <path fill="#fff9e1" d="M72 49l25-12 28 17-24-8-6 3-4-4zM215 67l15-9 24 14-22-8-3 3-3-3zM365 51l21-11 30 13-28-6-5 3-3-3z"/>
+ <path fill="#51a7a5" d="M0 44l57 23 17-2 42 13 39-12 32 6 43 16 27-9 44 8 31-13 16-1 56-22 52-12v68H0z"/>
+ <path fill="#238885" d="M0 52l75 20 24 2 47 15 38-5 59 16h45l49-15 30-5 29-15 60-7v55H0z"/>
+ <path fill="url(#lake)" d="M0 99h456v35H0z"/>
+ <path stroke="#fff3c7" stroke-linecap="round" opacity=".85" stroke-width="2" d="M281 102h35m-45 4h30m-6 5h32m-43 6h22m-41 6h26m-91-18h27m-53 15h46m-3 9h18"/>
+ <path fill="#0d6566" d="M0 66q64 3 108 29l75 12-48 4 26 23H0zM456 61l-53 24-24 2-52 16 129 6z"/>
+ <g fill="#084854">
+  <path d="M0 91l78 12 76 24 48 7H0zM456 97l-66 8-31 13-56 16h153z"/>
+  <use href="#fir" transform="translate(18 46) scale(1.7)"/><use href="#fir" transform="translate(44 68) scale(1.25)"/>
+  <use href="#fir" transform="translate(64 84) scale(.8)"/><use href="#fir" transform="translate(83 78) scale(1.1)"/>
+  <use href="#fir" transform="translate(101 96) scale(.7)"/><use href="#fir" transform="translate(370 92) scale(.82)"/>
+  <use href="#fir" transform="translate(390 75) scale(1.1)"/><use href="#fir" transform="translate(410 80) scale(.9)"/>
+  <use href="#fir" transform="translate(434 43) scale(1.9)"/><use href="#fir" transform="translate(455 62) scale(1.5)"/>
+ </g>
+ <path d="M117 33c25-23 81 2 58 15-25 15-33-30 38-16" fill="none" stroke="#117973" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="3 5"/>
+ <path fill="#00685f" d="M209 26l42-13-16 39-9-16z"/>
+ <path fill="#15ab96" d="M226 36l25-23-30 19-2 13z"/>
+ <path fill="#094c51" d="M219 45l7-9 3 5z"/>
+</svg>
