@@ -12,9 +12,36 @@ Plan one to seven days in India, compare estimated costs against a group budget,
 2. Check the budget before generating. Two round-trip fares of ₹1,500 reserve ₹3,000 and leave ₹17,000 for the stay. The fare is an example supplied by the form. Travelers can enter their own estimate or leave it blank.
 3. Choose **Generate My Itinerary**. Demo mode starts at ₹18,920 including fares. Open **Day 2**, regenerate it, and check that **Day 1** still starts at Amber Fort.
 4. Choose **Optimize Budget**. Compare the revised estimate and the fixed fare line. Use **Print / Save PDF** to preview all three days, including the updated second day. Choose **Save as PDF** in the browser’s print dialog where supported.
-5. Save the trip, reload **My Trips** and search for Ongole. Select **Upcoming**, then **Past** and **Clear filters** to see how the date range controls trip history.
+5. Choose **Save Trip** and **Continue as demo traveler**. Reload **My Trips** and search for Ongole. Select **Upcoming**, then **Past** and **Clear filters** to see how the date range controls trip history.
 
 The print view works without an account. It includes the route, every day’s stops and map links, daily estimates and the group budget. Fares appear once in the group estimate. Printing uses the current itinerary, including unsaved changes, and makes no additional AI request.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["Tripzo · Next.js and React"]
+    UI -->|Search locally| Places["Indian postal directory"]
+    UI -->|Plan or edit| API["Next.js planning routes"]
+    API -->|Validated preferences| AI["Gemini"]
+    AI -->|Structured response| Check["Zod and trip rules"]
+    Check -->|Validated itinerary| UI
+    UI -->|Demo saves| Local["Browser storage"]
+    UI -->|Email and password| Auth["Supabase Auth"]
+    Auth -->|Session| UI
+    UI -->|Save or load with session token| Trips["Trip API"]
+    Trips -->|Verify user| Auth
+    Trips -->|Owner filter| DB["PostgreSQL with row-level security"]
+```
+
+**Planning and saving are separate choices.** A traveler can generate a sample itinerary locally or request a plan from Gemini. Either kind of plan can be printed without signing in. The demo profile stores saves on the current browser. An account stores saves in PostgreSQL. Tripzo never switches storage modes automatically after an email error.
+
+### Following a single edit
+
+1. [The itinerary page](src/app/itinerary/page.tsx) sends the current trip and the selected day index to `POST /api/trips/regenerate-day`.
+2. [The server](src/lib/gemini.ts) checks the index, reserves the original lodging amount and sends Gemini only the day request, preferences and stop names to avoid.
+3. The server checks the three periods, rejects duplicates across days and rejects an edit that merely reorders the original stops. It replaces only the selected day in a copy of the plan.
+4. The traveler reviews the new estimate and chooses whether to save. A failed edit leaves the existing plan intact. [The account API](src/lib/database.ts) verifies the session and uses the authenticated user ID for writes.
 
 ## How it works
 
@@ -67,7 +94,7 @@ Copy `.env.example` to `.env.local` and configure only the services you need. Ke
 
 [Tripzo checks](https://github.com/bharadwaja488/Tripzo/actions/workflows/tripzo.yml) runs two jobs on pushes to main. The first checks types, lint, unit tests and desktop and mobile demo journeys. The second starts a temporary Supabase instance on the runner and applies the SQL migrations. It uses no hosted account, production credentials or Gemini quota.
 
-The [account tests](tests/accounts.spec.ts) use the local Mailpit inbox with email confirmation enabled. A traveler registers while saving a trip, opens the link in a second tab, returns to save, renames the trip and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. A separate test opens a password reset email, checks the password confirmation field and signs back in with the new password. Hosted email delivery and production configuration still need separate checks.
+The [account tests](tests/accounts.spec.ts) use the local Mailpit inbox with email confirmation enabled. They also simulate restricted email delivery and rate limits, including a visitor choosing a browser save after a blocked signup. A traveler registers while saving a trip, opens the link in a second tab, returns to save, renames the trip and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. A separate test opens a password reset email, checks the password confirmation field and signs back in with the new password. Hosted email delivery and production configuration still need separate checks.
 
 ### Checks
 

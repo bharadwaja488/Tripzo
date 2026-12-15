@@ -221,3 +221,61 @@ test("demo saves stay on this device with account sign-in enabled", async ({
   await expect(page.getByRole("article")).toHaveCount(0);
   expect(writes).toEqual([]);
 });
+
+test("a blocked signup keeps the itinerary available for an explicit demo save", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.route("**/auth/v1/signup*", (route) =>
+    route.fulfill({
+      status: 403,
+      json: {
+        code: 403,
+        error_code: "email_address_not_authorized",
+        msg: "Email address not authorized",
+      },
+    }),
+  );
+  await page.goto("/plan");
+  await button("Try an example").click();
+  await button("Demo").click();
+  await button("Generate My Itinerary").click();
+  await button("Save Trip").click();
+  await button("Create an account").click();
+  const password = randomUUID() + "Aa1!";
+  await page.getByLabel("Full name").fill("Demo traveler");
+  await page.getByLabel("Email").fill("visitor@example.com");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await button("Register").click();
+  await expect(page.getByRole("status")).toContainText("cannot send email");
+  await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
+  await button("Continue as demo traveler").click();
+  await expect(page.getByText("Saved to My Trips in this browser.")).toBeVisible();
+  await page.goto("/trips");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Ongole");
+  await expect(page.getByRole("article")).toContainText("₹18,920");
+});
+
+test("recovery explains email limits without switching to a demo", async ({ page }) => {
+  await page.route("**/auth/v1/recover*", (route) =>
+    route.fulfill({
+      status: 429,
+      json: {
+        code: 429,
+        error_code: "over_email_send_rate_limit",
+        msg: "Rate limit",
+      },
+    }),
+  );
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await page.getByLabel("Email").fill("visitor@example.com");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("status")).toContainText("Please wait");
+  await expect(page.getByRole("button", { name: "Continue as demo traveler" })).toBeVisible();
+  await page.goto("/trips");
+  await expect(page.getByText("Sign in to see your trips")).toBeVisible();
+});

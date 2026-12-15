@@ -2,6 +2,14 @@
 import { account, cloud, auth, deviceDemo } from "@/lib/client";
 import { useEffect, useState, type FormEvent } from "react";
 
+function emailError(error: { code?: string; message: string }) {
+  if (error.code === "email_address_not_authorized")
+    return "Tripzo cannot send email to this address. You can still try the demo below.";
+  if (error.code === "over_email_send_rate_limit")
+    return "Email limit reached. Please wait before trying again.";
+  return error.message;
+}
+
 const titles = {
   login: "Sign in to Tripzo",
   signup: "Create account",
@@ -96,7 +104,7 @@ export default function Login() {
         });
         msg(
           error
-            ? error.message
+            ? emailError(error)
             : "If this email has an account, open the reset link in this browser.",
         );
         return;
@@ -117,7 +125,7 @@ export default function Login() {
             },
           })
         : await client.signInWithPassword({ email, password });
-      if (error) msg(error.message);
+      if (error) msg(signup ? emailError(error) : error.message);
       else if (!data.session) {
         setConfirmationEmail(email);
         switchMode("confirm");
@@ -232,7 +240,7 @@ export default function Login() {
             )}
           </form>
         )}
-        {(!cloud || mode === "login") && (
+        {(!cloud || mode === "login" || signup || forgot) && (
           <div className={cloud ? "border-t border-slate-200 pt-5" : ""}>
             <p className="text-sm">
               Demo trips stay in this browser and are visible to anyone using
