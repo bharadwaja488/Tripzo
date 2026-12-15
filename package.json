@@ -7,7 +7,7 @@
     "start": "next start",
     "test": "vitest run tests/unit.test.ts",
     "lint": "eslint src",
-    "check": "tsc --noEmit",
+    "check": "next typegen && tsc --noEmit",
     "e2e": "playwright test tests/travel.spec.ts"
   },
   "dependencies": {
