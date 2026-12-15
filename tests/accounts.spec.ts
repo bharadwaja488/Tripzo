@@ -201,8 +201,18 @@ test("login offers only Google and demo when Google is available", async ({ page
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
   await expect(page.locator("main button")).toHaveCount(2);
   await expect(page.locator("main input, main form")).toHaveCount(0);
-  for (const width of [320, 390, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await expect(google).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(google).toHaveCSS("color", "rgb(31, 41, 55)");
+  for (const width of [320, 390, 798, 1440]) {
+    await page.setViewportSize({ width, height: width === 798 ? 732 : 800 });
+    if (width === 798) {
+      const toggle = page.getByRole("button", { name: "Toggle menu" });
+      await toggle.click();
+      await expect(page.getByRole("navigation")).toBeVisible();
+      await toggle.click();
+      await expect(page.getByRole("navigation")).toBeHidden();
+    }
     const buttons = await page.locator("main button").evaluateAll(nodes =>
       nodes.map(node => node.getBoundingClientRect().toJSON()));
     expect(buttons[0].width).toBe(buttons[1].width);

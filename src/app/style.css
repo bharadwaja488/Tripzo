@@ -141,6 +141,22 @@ nav .active:after {
 .signin:hover {
   background: #e6fffb;
 }
+.login-header {
+  color: #f5fcff;
+  background: linear-gradient(110deg, #103e4c, #132f45 65%, #193d54);
+  border-bottom-color: #ffffff30;
+}
+.login-header .logo {
+  color: white;
+}
+.login-header .signin {
+  color: inherit;
+  background: #ffffff0f;
+  border-color: #ccebef70;
+}
+.login-header .signin:hover {
+  background: #ffffff24;
+}
 .toggle {
   display: none;
 }
@@ -523,6 +539,11 @@ i {
     border-radius: 14px;
     padding: 18px 38px;
     box-shadow: 0 10px 40px #0003;
+  }
+  .login-header nav.open {
+    color: #f5fcff;
+    background: #12384b;
+    border: 1px solid #ffffff38;
   }
   .columns {
     grid-template-columns: 100%;

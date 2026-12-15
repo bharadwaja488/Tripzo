@@ -10,13 +10,17 @@
   width: min(100%, 456px);
   min-width: 0;
   border-radius: 24px;
-  background: rgb(255 255 255 / 96%);
-  box-shadow: 0 20px 60px #06233538, 0 3px 12px #06233512;
+  color: #fff;
+  --muted: #d2e6ed;
+  --edge: #cbe4ef47;
+  background: linear-gradient(150deg, #153c54dc, #082939ee 66%, #073944ed);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px #efffff47, 0 20px 60px #031e304d;
 }
 .flight {
   display: block;
   margin: 0 auto 16px;
-  color: var(--teal);
+  color: #9cf6e3;
 }
 /* Extra sky and water keep both shores in frame on taller laptops. */
 @media (min-width: 761px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 19/10) {
@@ -68,11 +72,11 @@
 }
 .google:enabled:hover { background: #f6faff; border-color: #63798b; }
 .demo {
-  color: #056960;
-  border: 1px solid #b8e1db;
-  background: #edf9f6;
+  color: #edfffc;
+  border: 1px solid #84dace;
+  background: #16776f57;
 }
-.demo:enabled:hover { background: #dbf4ee; border-color: #68b8ac; }
+.demo:enabled:hover { background: #146965; border-color: #b9fff2; }
 .divider {
   display: flex;
   align-items: center;
@@ -94,8 +98,13 @@
   margin: 18px auto 0;
   font-size: .815rem;
 }
-.note svg { margin-top: 3px; }
-.content [role] { color: #a23926; font-size: .9rem; margin-top: 14px; }
+.note svg { margin-top: 3px; color: #9cf6e3; }
+@media (max-aspect-ratio: 6/5) and (max-height: 760px) {
+  .content { padding-block: 22px; }
+  .divider { margin-block: 10px; }
+  .intro { margin-bottom: 16px; }
+}
+.content [role] { color: #ffcfb6; font-size: .9rem; margin-top: 14px; }
 .content h1 + button { margin-top: 20px; }
 @media (max-width: 360px) {
   .content { padding: 20px 14px; }
