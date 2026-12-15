@@ -158,8 +158,8 @@ export default function Login() {
             {confirming && (
               <p>
                 Open the link sent to <strong>{confirmationEmail}</strong> in
-                this browser. Return to this tab and choose Continue to finish
-                signing in and save any pending trip.
+                this browser, then return here and choose Continue. If you
+                confirmed on another device, sign in below to finish saving.
               </p>
             )}
             {!reset && !confirming && (
@@ -168,6 +168,7 @@ export default function Login() {
                 <input
                   name="email"
                   type="email"
+                  defaultValue={mode === "login" ? confirmationEmail : ""}
                   autoComplete="email"
                   required
                 />
@@ -224,7 +225,11 @@ export default function Login() {
                     switchMode(mode === "login" ? "signup" : "login")
                   }
                 >
-                  {mode === "login" ? "Create an account" : "Back to sign in"}
+                  {confirming
+                    ? "Sign in after confirming elsewhere"
+                    : mode === "login"
+                      ? "Create an account"
+                      : "Back to sign in"}
                 </button>
                 {mode === "login" && (
                   <button

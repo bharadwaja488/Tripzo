@@ -161,12 +161,54 @@ test("account saves survive sign-out and stay private to their owner", async ({
   await expect(page.getByText(/No trips saved/)).toBeVisible();
 });
 
+test("a mobile traveler confirming elsewhere can sign in and save once", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const email = randomUUID() + "@example.com";
+  const password = randomUUID() + "Aa1!";
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.goto("/plan");
+  await click("Try an example");
+  await click("Demo");
+  await click("Generate My Itinerary");
+  await click("Save Trip");
+  await click("Create an account");
+  await page.getByLabel("Full name").fill("Mobile traveler");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await click("Register");
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  // Verify without bringing the callback session into the original browser.
+  await request.get(await emailLink(request, email, "signup"), { maxRedirects: 0 });
+  const signIn = page.getByRole("button", { name: "Sign in after confirming elsewhere" });
+  expect((await signIn.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await signIn.click();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await click("Sign in");
+  await expect(page.getByText("Saved to My Trips.", { exact: true })).toBeVisible();
+  await page.goto("/trips");
+  await page.reload();
+  const trip = page.getByRole("article");
+  await expect(trip).toHaveCount(1);
+  await expect(trip).toContainText("Ongole");
+  await expect(trip).toContainText("₹18,920");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
 test("a recovery email lets the traveler set a new password and sign in", async ({
   page,
   request,
   baseURL,
 }) => {
-  const { credentials } = await confirmedUser(request);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const { client, credentials } = await confirmedUser(request);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await page.goto("/login");
@@ -176,6 +218,7 @@ test("a recovery email lets the traveler set a new password and sign in", async 
   await expect(page.getByRole("status")).toContainText("open the reset link");
   await page.goto(await emailLink(request, credentials.email, "recovery"));
   await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   const password = randomUUID() + "Aa1!";
   await page.getByLabel("New password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password + "x");
@@ -186,6 +229,8 @@ test("a recovery email lets the traveler set a new password and sign in", async 
   await expect(page.getByText("Saved to your account")).toBeVisible();
   await button("Sign out").click();
   await expect(page).toHaveURL(baseURL + "/");
+  const oldLogin = await client.auth.signInWithPassword(credentials);
+  expect(oldLogin.error?.code).toBe("invalid_credentials");
   await page.goto("/login");
   await page.getByLabel("Email").fill(credentials.email);
   await page.getByLabel("Password", { exact: true }).fill(password);

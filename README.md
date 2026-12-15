@@ -4,7 +4,7 @@ Plan one to seven days in India, compare estimated costs against a group budget,
 
 [Open the live site](https://tripzo-omega.vercel.app) · [Plan a trip](https://tripzo-omega.vercel.app/plan)
 
-**Next.js App Router · React · TypeScript · Gemini API · Zod · Vitest · Vercel**
+**Next.js · React · TypeScript · Gemini API · Supabase Auth · PostgreSQL · Zod · Vitest · Playwright · Vercel**
 
 ## Try a three-day trip
 
@@ -61,7 +61,7 @@ A lower estimate may still exceed the budget. Tripzo shows the remaining amount 
 ### Code walkthrough
 
 - [Place matching](src/lib/india.ts) indexes the first two characters of each locality and PIN once when the planner loads. Both fields share the index. A longer query searches one bucket, then applies region filters and prioritizes exact matches. This trades some memory for less work on each keystroke. One-character searches still use the original list.
-- [Request handling](src/lib/server.ts) caps incoming JSON at 150,000 bytes as it streams in. Trip and place responses, including errors, use `private, no-store`. The in-memory rate limit applies to each server instance independently.
+- [Request handling](src/lib/server.ts) caps incoming JSON at 150,000 bytes as it streams in. Trip and place responses, including errors, use `private, no-store`. Each server instance tracks a rolling 60-second window per IP. Generating a trip, editing a day and optimizing a budget share 10 requests. Other protected endpoints have a separate allowance of 25 so a traveler can still save a plan. At the limit, HTTP 429 includes a `Retry-After` value in seconds. The server keeps at most 5,000 entries, removing the least recently accepted entry first. These counters reset on restart and do not coordinate across instances. A shared counter would be needed to enforce a service-wide quota.
 - [Trip validation and arithmetic](src/lib/travel.ts) define the shared data model and totals used by the form, itinerary and saved trips.
 - [Gemini integration](src/lib/gemini.ts) shares identical in-flight requests within a server instance. Up to two attempts share a 52-second deadline inside the browser’s 60-second limit. A single-day edit sends the relevant preferences and existing stop names to Gemini and requests just one day. If the first request stalls for 18 seconds, Tripzo can retry within the same overall deadline.
 - [Itinerary screen](src/app/itinerary/page.tsx) handles day changes, cost comparisons and saving.
@@ -88,13 +88,13 @@ Copy `.env.example` to `.env.local` and configure only the services you need. Ke
 
 ### Verify cloud accounts
 
-1. Create a trip as a guest, choose **Save Trip**, then register. If confirmation is required, open the email link in a second tab of the same browser. Return to the original tab and press **Continue**. Check that My Trips contains one copy. Reload and verify that renaming and saving edits update the same record.
+1. Create a trip as a guest, choose **Save Trip**, then register. If confirmation is required, open the email link in a second tab of the same browser. Return to the original tab and press **Continue**. If the email opened on another device, choose **Sign in after confirming elsewhere** in the original tab and enter the password to save the pending trip. Check that My Trips contains one copy. Reload and verify that renaming and saving edits update the same record.
 2. Sign out, use a separate test account and check that the first trip is absent. Confirm that the second account sees no row when requesting the first account’s trip ID through the trip API.
 3. Return to the first account and verify the trip is unchanged. Test **Forgot password?** and sign in with the new password.
 
 [Tripzo checks](https://github.com/bharadwaja488/Tripzo/actions/workflows/tripzo.yml) runs two jobs on pushes to main. The first checks types, lint, unit tests and desktop and mobile demo journeys. The second starts a temporary Supabase instance on the runner and applies the SQL migrations. It uses no hosted account, production credentials or Gemini quota.
 
-The [account tests](tests/accounts.spec.ts) use the local Mailpit inbox with email confirmation enabled. They also simulate restricted email delivery and rate limits, including a visitor choosing a browser save after a blocked signup. A traveler registers while saving a trip, opens the link in a second tab, returns to save, renames the trip and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. A separate test opens a password reset email, checks the password confirmation field and signs back in with the new password. Hosted email delivery and production configuration still need separate checks.
+The [account tests](tests/accounts.spec.ts) use the local Mailpit inbox with email confirmation enabled. They also simulate restricted email delivery and rate limits, including a visitor choosing a browser save after a blocked signup. A traveler registers while saving a trip, opens the link in a second tab, returns to save, renames the trip and signs out. A second account tries to read, rename and delete that trip through both the Next.js API and Supabase directly. Testing both paths checks the application’s owner filters and the database’s row-level security independently. The owner signs back in and verifies the original title and total before deleting the test trip. At a 360-pixel mobile width, tests cover confirmation outside the original browser, saving once after sign-in, and password recovery. Recovery checks that mismatched passwords are rejected, the old password stops working and the new one signs in. These tests run with a disposable inbox. After changing production mail settings, verify delivery separately with a mailbox you control.
 
 ### Checks
 

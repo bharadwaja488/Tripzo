@@ -624,6 +624,9 @@ i {
   .banner {
     padding: 17px;
   }
+  .login .text {
+    min-height: 44px;
+  }
   .inner {
     padding: 26px 0;
   }

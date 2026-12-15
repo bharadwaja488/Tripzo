@@ -229,7 +229,7 @@ function post(action: string, body: unknown) {
   return planning(
     new Request("https://example.org/api/trips/" + action, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-real-ip": "192.0.2.1" },
       body: JSON.stringify(body),
     }),
     action,
@@ -289,6 +289,52 @@ test("trip APIs reject malformed JSON and unsupported content types", async () =
     expect(response.status).toBe(status);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   }
+});
+
+test("planning limits share one window, preserve saves and expire on time", async () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(100_000);
+  const request = (ip: string, action = "generate") =>
+    new Request("https://example.org/api/trips/" + action, {
+      method: "POST",
+      headers: { "x-real-ip": ip, "content-type": "application/json" },
+      body: "{",
+    });
+  const ip = "192.0.2.10";
+  try {
+    for (let i = 0; i < 10; i++)
+      expect((await planning(request(ip), "generate", env)).status).toBe(400);
+    now.mockReturnValue(101_500);
+    const blocked = await planning(request(ip, "regenerate-day"), "regenerate-day", env);
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("Retry-After")).toBe("59");
+    expect(blocked.headers.get("Cache-Control")).toBe("private, no-store");
+    const save = new Request("https://example.org/api/trips", {
+      method: "POST",
+      headers: { "x-real-ip": ip },
+    });
+    expect((await endpoint(save, async () => "saved")).status).toBe(200);
+    expect((await planning(request("192.0.2.11"), "generate", env)).status).toBe(400);
+    now.mockReturnValue(160_000);
+    expect((await planning(request(ip), "generate", env)).status).toBe(400);
+  } finally {
+    now.mockRestore();
+  }
+});
+
+test("a full rate-limit map keeps recently used clients throttled", async () => {
+  const run = vi.fn(async () => true);
+  const call = (ip: string) => endpoint(
+    new Request("https://example.org/api/trips", { headers: { "x-real-ip": ip } }),
+    run,
+  );
+  const ip = "192.0.2.20";
+  for (let i = 0; i < 5000; i++) await call("2001:db8::" + i.toString(16));
+  for (let i = 0; i < 25; i++) await call(ip);
+  await call("192.0.2.21");
+  await call("192.0.2.22");
+  run.mockClear();
+  expect((await call(ip)).status).toBe(429);
+  expect(run).not.toHaveBeenCalled();
 });
 
 test("health exposes configuration status only", async () => {

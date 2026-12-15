@@ -7,10 +7,14 @@ export function health(env: GeminiConfig) {
   );
 }
 export function planning(req: Request, action: string, env: GeminiConfig) {
-  return endpoint(req, async () => {
-    if (!["generate", "regenerate-day", "optimize-budget"].includes(action))
-      throw new Failure(404, "Unknown action.");
-    if (req.method !== "POST") throw new Failure(405, "Use POST.");
-    return generate(action, await readJson(req), req.signal, env);
-  });
+  return endpoint(
+    req,
+    async () => {
+      if (!["generate", "regenerate-day", "optimize-budget"].includes(action))
+        throw new Failure(404, "Unknown action.");
+      if (req.method !== "POST") throw new Failure(405, "Use POST.");
+      return generate(action, await readJson(req), req.signal, env);
+    },
+    "planning",
+  );
 }
