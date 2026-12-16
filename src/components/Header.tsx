@@ -45,9 +45,9 @@ export default function Header() {
       unsubscribe?.();
     };
   }, [path]);
-  const isLogin = path === "/login" || path === "/login/";
+  const lakeHeader = /^\/(login|plan)\/?$/.test(path);
   return (
-    <header className={path === "/" ? "home" : isLogin ? "login-header" : ""}>
+    <header className={path === "/" ? "home" : lakeHeader ? "lake-header" : ""}>
       <div className="wrap flex items-center justify-between">
         <Link className="logo" href="/">
           <svg

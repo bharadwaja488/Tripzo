@@ -1,7 +1,16 @@
 "use client";
 import { useForm, useWatch } from "react-hook-form";
 import { useEffect, useState, useRef } from "react";
-import { Sparkles, User, Users, Heart, UsersRound, MapPin } from "lucide-react";
+import {
+  Compass,
+  Heart,
+  MapPin,
+  Route,
+  Sparkles,
+  User,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import Destination, { useDirectory } from "@/components/Destination";
 import { canonical, guide, resolvePlace } from "@/lib/india";
 import { covers, cities, photo, demo } from "@/lib/demo";
@@ -17,6 +26,7 @@ import {
 } from "@/lib/travel";
 import { api } from "@/lib/client";
 import { useRouter } from "next/navigation";
+import styles from "./plan.module.css";
 export default function Planner() {
   const router = useRouter();
   const {
@@ -135,11 +145,10 @@ export default function Planner() {
     }
   }
   return (
-    <main className="wrap inner">
-      <div className="row mb-6">
+    <main className={styles.stage}>
+      <div className={`wrap row ${styles.heading}`}>
         <h1>Plan your trip</h1>
         <button
-          className="text"
           disabled={isSubmitting}
           onClick={() => {
             setStartRegion("");
@@ -160,12 +169,12 @@ export default function Planner() {
             msg("");
           }}
         >
-          Try an example
+          <Route size={18} aria-hidden /> Try an example
         </button>
       </div>
-      <div className="columns">
+      <div className="wrap columns">
         <form
-          className="panel planner space-y-5"
+          className={`panel planner space-y-5 ${styles.form}`}
           onSubmit={(event) => {
             const button = (event.nativeEvent as SubmitEvent).submitter;
             const useAI = ai && button?.getAttribute("value") !== "demo";
@@ -402,7 +411,7 @@ export default function Planner() {
             </button>
           )}
         </form>
-        <aside>
+        <aside className={styles.preview} aria-label="Trip preview">
           <div className="banner">
             <img src={photo(p.destination)} alt="" />
             {p.destination && !covers.includes(p.destination) && (
@@ -414,9 +423,16 @@ export default function Planner() {
               <MapPin className="inline" /> {p.destination || "Explore India"}
             </h2>
           </div>
-          <div className="panel mt-5">
-            <h3>{ai ? "AI planning" : "Demo planner"}</h3>
-            <p className="mt-2">
+          <div className={styles.mode}>
+            <h3>
+              {ai ? (
+                <Sparkles size={22} aria-hidden />
+              ) : (
+                <Compass size={22} aria-hidden />
+              )}
+              {ai ? "AI planning" : "Demo planner"}
+            </h3>
+            <p>
               {ai
                 ? "Gemini will use your preferences to generate a plan."
                 : !p.destination

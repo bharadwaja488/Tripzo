@@ -141,20 +141,20 @@ nav .active:after {
 .signin:hover {
   background: #e6fffb;
 }
-.login-header {
+.lake-header {
   color: #f5fcff;
   background: linear-gradient(110deg, #103e4c, #132f45 65%, #193d54);
   border-bottom-color: #ffffff30;
 }
-.login-header .logo {
+.lake-header .logo {
   color: white;
 }
-.login-header .signin {
+.lake-header .signin {
   color: inherit;
   background: #ffffff0f;
   border-color: #ccebef70;
 }
-.login-header .signin:hover {
+.lake-header .signin:hover {
   background: #ffffff24;
 }
 .toggle {
@@ -540,7 +540,7 @@ i {
     padding: 18px 38px;
     box-shadow: 0 10px 40px #0003;
   }
-  .login-header nav.open {
+  .lake-header nav.open {
     color: #f5fcff;
     background: #12384b;
     border: 1px solid #ffffff38;

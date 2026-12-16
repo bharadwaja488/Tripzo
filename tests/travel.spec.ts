@@ -169,6 +169,31 @@ test("print all seven days across New Year without a travel fare", async ({
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 });
 
+test("tablet planner keeps the menu and mode preview usable", async ({ page }) => {
+  await page.setViewportSize({ width: 794, height: 732 });
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { ok: true, gemini: true } }),
+  );
+  await page.goto("/plan");
+  const preview = page.getByLabel("Trip preview");
+  await expect(
+    preview.getByRole("heading", { name: "AI planning" }),
+  ).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Toggle menu" });
+  await toggle.click();
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await toggle.click();
+  await expect(page.getByRole("navigation")).toBeHidden();
+  await page.getByRole("button", { name: "Try an example" }).click();
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await expect(
+    preview.getByRole("heading", { name: "Demo planner" }),
+  ).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Jaipur" })).toBeVisible();
+  await expect(page.getByLabel("Group budget")).toHaveValue("20000");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(794);
+});
+
 test("a Gemini failure offers an explicit demo with the original preferences", async ({
   page,
 }) => {

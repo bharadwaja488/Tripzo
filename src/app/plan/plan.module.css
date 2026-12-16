@@ -1,0 +1,100 @@
+.stage {
+  --mist: #e4f2f1;
+  position: relative;
+  isolation: isolate;
+  padding-bottom: clamp(32px, 5vw, 70px);
+  background: var(--mist);
+  overflow-wrap: anywhere;
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: clamp(260px, 33vw, 490px);
+  background:
+    linear-gradient(transparent 55%, var(--mist)),
+    linear-gradient(105deg, #052a40e8, #123b525e 62%, #0a2f452b),
+    #16485a url("/dal-lake.webp") 65% 26% / cover no-repeat;
+}
+.stage > div {
+  max-width: 1120px;
+}
+.heading {
+  color: white;
+  padding-block: clamp(34px, 4vw, 60px) clamp(28px, 3vw, 44px);
+}
+.heading h1 {
+  text-shadow: 0 2px 12px #041f345c;
+}
+.heading button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 24px;
+  border: 1px solid #d6f9ffc2;
+  background: #092d43d9;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.heading button:enabled:hover {
+  background: #105a61;
+}
+.stage .form {
+  color: #102f40;
+  background: linear-gradient(#f1fbf9, #fff 42%);
+  border-color: #c4dedc;
+  box-shadow: 0 12px 40px #07344714;
+}
+.form input,
+.form select {
+  border-color: #b5cdcf;
+}
+.form input::placeholder {
+  color: #597181;
+}
+.form :global(.area-filter) {
+  background: #d8f2ec;
+}
+.form button[aria-pressed="true"] {
+  background: #096e68;
+  color: white;
+  border-color: #096e68;
+}
+.preview {
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px #07344724;
+}
+.preview :global(.banner) {
+  border-radius: 0;
+}
+.mode {
+  padding: clamp(19px, 2.2vw, 30px);
+  color: white;
+  background: linear-gradient(115deg, #10394d, #0a5056);
+}
+.mode h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mode svg {
+  color: #9cf6e3;
+}
+.mode p {
+  margin-top: 8px;
+  color: #d6edf1;
+}
+
+@media (max-width: 600px) {
+  .heading h1 {
+    font-size: clamp(1.4rem, 6.7vw, 2rem);
+  }
+  .heading button {
+    font-size: 0.82rem;
+    padding-inline: 11px;
+  }
+  .heading svg {
+    display: none;
+  }
+}
